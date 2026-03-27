@@ -1,0 +1,9 @@
+.coverage
+.venv/
+venv/
+__pycache__
+htmlcov
+site
+.snippets*/
+.idea/
+.env
