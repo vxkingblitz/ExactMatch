@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История поисков</title>
+    <link rel="stylesheet" href="./static/css/styles.css">
+    <link rel="stylesheet" href="./static/css/db.css">
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/home" class="logo">
+                <img src="./static/images/logo.svg" alt="Логотип" class="logo-img">ExactMatch
+            </a>
+            <nav class="nav">
+                <a href="/responses" class="nav-link">Разбор откликов</a>
+                <a href="/manual_search" class="nav-link">Поиск резюме</a>
+                <a href="/smart_search" class="nav-link">Умный поиск</a>
+                <a href="/db" class="nav-link active">История поисков</a>
+            </nav>
+        </div>
+        
+        <div class="header-right">
+            <span id="userBadge"></span>
+            <a id="loginBtn" href="/login" class="login-btn">Войти</a>
+            <button id="logoutBtn" class="logout-btn" style="display:none;">Выйти</button>
+        </div>
+    </header>
+
+    <div id="notification" class="notification"></div>
+
+    <main style="padding: 10px;">
+        <h1 class="page-title" style="margin-left: 60px;">
+            Просмотр всех соискателей, которые были найдены<span style="color: #00a651;"> вами</span>
+        </h1>
+
+        <div class="db">
+            <div class="db-criteria-row">
+                <div class="db-field">
+                    <h3>Выбор специальности</h3>
+                    <input type="text" placeholder="Введите специальность">
+                </div>
+                <div class="db-field">
+                    <h3>Ключевые слова</h3>
+                    <input type="text" placeholder="Введите ключевые слова">
+                </div>
+                <div class="db-field">
+                    <h3>Дата поиска</h3>
+                    <input type="date" id="dateFilter">
+                </div>
+            </div>
+
+            <div class="db-actions">
+                <button class="btn btn-green">
+                    <img src="./static/icons/Search.svg" alt="Иконка поиска">
+                    Просмотреть историю кандидатов
+                </button>
+            </div>
+        </div>
+
+
+        <section id="db-results" style="display:none; margin-top: 40px;">
+            <h2 class="results-title" style="margin-left: 60px;">История поиска</h2>
+            <div class="card-container">
+                <div class="cards-wrapper">
+                    <div class="candidate-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Иван Иванов</h3>
+                                <p class="specialty">Инженер-проектировщик</p>
+                            </div>
+                            <div class="score">9.0 оценка</div>
+                        </div>
+
+                        <p class="location">Россия, Москва</p>
+                        <p class="experience">5 лет опыта</p>
+                        <p class="education">МГТУ им. Баумана</p>
+
+                        <p class="skills-label">Навыки</p>
+                        <div class="skills">
+                            <span>AutoCAD</span>
+                            <span>1С</span>
+                            <span>Проектирование</span>
+                        </div>
+
+                        <div class="comment">
+                            <h3>Комментарий от модели</h3>
+                            <p>Кандидат имеет отличные навыки, подходит на управляющюю роль, так как уже занимал ее на
+                                предыдущих должностях. Умеет рабоать в команде,
+                                обладает лидерскими качествами. Предположительно может согласиться на условно маленьку
+                                заработную плату, диапазон 150.000 - 200.000 тысяч рублей в месяц
+                            </p>
+                        </div>
+
+                        <hr>
+
+                        <div class="card-footer">
+                            <p class="status">Статус: <span class="available">Доступен</span></p>
+                            <div class="footer-buttons">
+                                <button class="btn btn-outline">Просмотреть профиль</button>
+                                <button class="btn btn-green">Контакты</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/db.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+
+</html>

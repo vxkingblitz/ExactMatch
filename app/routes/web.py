@@ -1,0 +1,19 @@
+from flask import Blueprint, render_template
+
+web_bp = Blueprint('web', __name__)
+
+@web_bp.route('/home')
+def index(): return render_template('index.html')
+
+@web_bp.route('/responses')
+def responses(): return render_template('responses.html')
+
+@web_bp.route('/manual_search')
+def llm(): return render_template('manual_search.html')
+
+@web_bp.route('/database')
+def bd(): return render_template('db.html')
+
+@web_bp.route('/smart_search')
+def smart_search(): return render_template('smart_search.html')
+ 

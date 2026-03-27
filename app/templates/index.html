@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExactMatch</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./static/css/index.css">
+    <link rel="stylesheet" href="./static/css/styles.css">
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/home" class="logo">
+                <img src="./static/images/logo.svg" alt="Логотип" class="logo-img">ExactMatch
+            </a>
+            <nav class="nav">
+                <a href="/responses" class="nav-link">Разбор откликов</a>
+                <a href="/manual_search" class="nav-link">Поиск резюме</a>
+                <a href="/smart_search" class="nav-link">Умный поиск</a>
+                <a href="/database" class="nav-link">История поисков</a>
+            </nav>
+        </div>
+
+        <div class="header-right">
+            <span id="userBadge"></span>
+            <a id="loginBtn" href="/login" class="login-btn">Войти</a>
+            <button id="logoutBtn" class="logout-btn" style="display:none;">Выйти</button>
+        </div>
+    </header>
+
+    <section class="welcome-section">
+        <h1 class="welcome-title">Найти идеального кандидата<br><span class="highlight">проще</span> чем кажется!</h1>
+        <p class="welcome-subtitle">ExactMatch - платформа, работающая на базе Генеративного ИИ.<br>Она помогает находить
+            соискателей в разы быстрее.</p>
+        <div class="search-options">
+            <a href="/responses" class="search-option">
+                <img src="./static/icons/iconoir_search.svg" alt="Иконка поиска">
+                Отобрать отклики
+            </a>
+            <a href="/manual_search" class="search-option">
+                <img src="./static/icons/iconoir_brain-research.svg" alt="Иконка поиска">
+                Найти резюме
+            </a>
+        </div>
+    </section>
+
+    <section class="how-it-works">
+        <h2>Как это работает?</h2>
+        <p>Простой процесс, разделенный на <span class="highlight">три</span> вариации.</p>
+    </section>
+
+    <div class="container-full">
+        <div class="search-widget">
+            <div class="widget-content">
+                <div class="widget-header">
+                    <div class="step-number">1</div>
+                    <h2 class="widget-title">Разбор откликов</h2>
+                </div>
+                <ul class="widget-list">
+                    <li>Вам необходимо выбрать вакансию</li>
+                    <li>По желанию — написать уточнения для LLM-модели.</li>
+                    <li>На выходе Вы получите резюме с оценкой, а также комментарий.</li>
+                    <li>По желанию — сохранить полученные результаты в базу данных для будущего повторного просмотра.</li>
+                </ul>
+                <a href="/responses" class="try-button">Опробовать</a>
+            </div>
+            <div class="widget-image">
+                <img src="./static/images/resume_search.png" alt="Поиск по резюме">
+            </div>
+        </div>
+
+        <div class="search-widget reverse-widget">
+            <div class="widget-content">
+                <div class="widget-header">
+                    <div class="step-number">2</div>
+                    <h2 class="widget-title">Поиск кандидата по всей базе данных</h2>
+                </div>
+                <ul class="widget-list">
+                    <li>Вам необходимо ввести специальность, по которой будет проводиться поиск.</li>
+                    <li>При необходимости добавить фильтры.</li>
+                    <li>Написать текстовое описание вакансии</li>
+                    <li>Наша LLM-модель проанализирует и выставит оценку, а также даст комментарии относительно всех претендентов.</li>
+                    <li>Вы получите список лучших кандидатов по этой вакансии, собранных со всей базы hh.</li>
+                    <li>Также Вы сможете сохранить резюме в нашу базу данных для дальнейшего анализа.</li>
+                </ul>
+                <a href="/llm" class="try-button">Опробовать</a>
+            </div>
+            <div class="widget-image">
+                <img src="./static/images/llm_search.png" alt="Поиск с помощью LLM">
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-top">
+            <p class="footer-note">
+                Разработано для некомерческого использования.
+            </p>
+        </div>
+
+        <div class="footer-logos">
+            <div class="footer-logo">
+                <img src="./static/images/stankin-logo.svg" alt="Станкин">
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2026 ExactMatch.</p>
+        </div>
+    </footer>
+</body>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</html>

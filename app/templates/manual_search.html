@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поиск резюме</title>
+    <link rel="stylesheet" href="./static/css/styles.css">
+    <link rel="stylesheet" href="./static/css/manual_search.css">
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/home" class="logo">
+                <img src="./static/images/logo.svg" alt="Логотип" class="logo-img">ExactMatch
+            </a>
+            <nav class="nav">
+                <a href="/responses" class="nav-link">Разбор откликов</a>
+                <a href="/manual_search" class="nav-link active">Поиск резюме</a>
+                <a href="/smart_search" class="nav-link">Умный поиск</a>
+                <a href="/database" class="nav-link">История поисков</a>
+            </nav>
+        </div>
+        
+        <div class="header-right">
+            <span id="userBadge"></span>
+            <a id="loginBtn" href="/login" class="login-btn">Войти</a>
+            <button id="logoutBtn" class="logout-btn" style="display:none;">Выйти</button>
+        </div>
+    </header>
+
+    <div id="notification" class="notification"></div>
+
+    <main style="padding: 10px;">
+        <h1 class="page-title" style="margin-left: 60px;">
+            Поиск лучших кандидатов <br>по <span style="color: #00a651;">всей</span> базе данных
+        </h1>
+        <form class="llm-search">
+            <div class="llm-field">
+                <h3>Выбор специальности</h3>
+                <input type="text" name="text" placeholder="Обязательное поле" required class="required-field"> <!-- Тут как раз фиксированное, чтобы искалось в названии резюме-->
+            </div>
+
+            <div class="llm-criteria-row">
+                <div class="llm-field">
+                    <h3>Профессиональная роль</h3>
+                    <select name="professional_role" id="professional-role-select" style="height: 40px;">
+                        <option value="">Выберите роль...</option>
+                    </select>
+                    <div class="selected-roles" id="selected-roles" style="margin-top: 5px; display: none;"></div>
+                </div>
+
+                <div class="llm-field">
+                    <h3>Местоположение</h3>
+                    <select name="area" id="area-select" style="height: 40px;">
+                        <option value="">Выберите регион...</option>
+                    </select>
+                    <div class="selected-areas" id="selected-areas" style="margin-top: 5px; display: none;"></div>
+                </div>
+
+                <div class="llm-field">
+                    <h3>Опыт работы</h3>
+                    <select name="experience">
+                        <option value="">Не выбрано</option>
+                        <option value="noExperience">Нет опыта</option>
+                        <option value="between1And3">От 1 до 3 лет</option>
+                        <option value="between3And6">От 3 до 6 лет</option>
+                        <option value="moreThan6">Более 6 лет</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="llm-description">
+                <div class="description-text">
+                    <h3>Текстовое описание вакансии</h3>
+                    <div class="sub-label">Укажите подробности для LLM</div>
+                </div>
+                <textarea name="job_description" placeholder="Опционально"></textarea>
+            </div>
+
+            <div id="extra-filters" style="display: none; margin-top: 20px;">
+                <h3>Дополнительные фильтры</h3>
+                <div class="llm-criteria-row">
+                    <div class="llm-field">
+                        <h4>Возраст от</h4>
+                        <input type="number" name="age_from" min="18">
+                    </div>
+                    <div class="llm-field">
+                        <h4>Возраст до</h4>
+                        <input type="number" name="age_to" min="18">
+                    </div>
+                    <div class="llm-field">
+                        <h4>Период публикации (в днях)</h4>
+                        <input type="number" name="period" min="1">
+                    </div>
+                    
+                    <div class="llm-field">
+                        <h4>Количество за запрос</h4>
+                        <select name="per_page">
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="llm-criteria-row">
+                    <div class="llm-field">
+                        <h4>Зарплата от</h4>
+                        <input type="number" name="salary_from">
+                    </div>
+                    <div class="llm-field">
+                        <h4>Зарплата до</h4>
+                        <input type="number" name="salary_to">
+                    </div>
+                    <div class="llm-field">
+                        <h4>Статус поиска работы</h4>
+                        <select name="job_search_status">
+                            <option value=""></option>
+                            <option value="active_search">Активно ищет работу</option>
+                            <option value="looking_for_offers">Рассматривает предложения</option>
+                            <option value="has_job_offer">Предложили работу, решает</option>
+                            <option value="accepted_job_offer">Вышел на новое место</option>
+                            <option value="not_looking_for_job">Не ищет работу</option>
+                        </select>
+                    </div>
+                
+                    <div class="llm-field">
+                        <h4>Образование</h4>
+                        <select name="education_levels">
+                            <option value=""></option>
+                            <option value="secondary">Среднее</option>
+                            <option value="special_secondary">Среднее специаьное</option>
+                            <option value="unfinished_higher">Неоконченное высшее</option>
+                            <option value="higher">Высшее</option>
+                            <option value="bachelor">Бакалавр</option>
+                            <option value="master">Магистр</option>
+                            <option value="candidate">Кандидат наук</option>
+                            <option value="doctor">Доктор наук</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="llm-field keyword-block">
+                    <h4>Ключевые слова</h4>
+                    <div class="keyword-row">
+                        <input type="text" name="text" placeholder="Введите ключевое слово">
+                        <select name="text.logic">
+                            <option value="all">Все слова встречаются</option>
+                            <option value="any">Любое из слов встречается</option>
+                            <option value="phrase">Точная фраза встречается</option>
+                            <option value="except">Не встречаются</option>
+                        </select>
+                        <select name="text.field">
+                            <option value="everywhere"> Везде</option>
+                            <option value="title"> В название резюме</option>
+                            <option value="experience">В опыте работы</option>
+                            <option value="education">В образованиии</option>
+                            <option value="experience_position">В должностях</option>
+                            <option value="skills">В ключевых навыках</option>
+                            <option value="experience_company">В компаниях и отраслях</option>
+                            <option value="experience_description">В обязанностях</option>
+                        </select>
+                    </div>
+                    <button type="button" id="addKeywordBtn" class="btn btn-outline" style="margin-top: 5px;">+ Добавить ключевое
+                        слово</button>
+                </div>
+            </div>
+
+            <div class="llm-actions">
+                <button type="button" class="btn btn-green" id="searchBtn">
+                    <img src="./static/icons/Search.svg" alt="Поиск"> Найти кандидатов
+                </button>
+                <button type="button" class="btn btn-outline" id="toggle-filters">
+                    <img src="./static/icons/filters.svg" alt="Фильтры"> Дополнительные фильтры
+                </button>
+                <button type="button" class="btn btn-outline" id="saveBtn">
+                    <img src="./static/icons/download.svg" alt="Сохранить"> Сохранить результаты
+                </button>
+            </div>
+
+        </form>
+        <section id="llm-results" style="display:none; margin-top: 40px;">
+            <h2 class="results-title" style="margin-left: 60px;">Лучшие кандидаты</h2>
+            <div class="cards-wrapper"></div>
+            <div class="load-more-container">
+                <button id="loadMoreBtn" class="btn btn-outline" style="display: none;">Показать еще</button>
+            </div>
+        </section>
+    </main>
+    <script src="./static/js/manual_search.js"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>
