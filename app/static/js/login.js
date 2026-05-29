@@ -1,8 +1,8 @@
 document.getElementById("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
 
-    const first_name = document.getElementById("firstName").value.trim();
-    const last_name = document.getElementById("lastName").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
     
     function showNotification(message, isError = false) {
         const notif = document.getElementById("notification");
@@ -17,7 +17,7 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
     fetch("/login/existing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ first_name, last_name })
+        body: JSON.stringify({ email, password })
     })
         .then(res => res.json())
         .then(data => {

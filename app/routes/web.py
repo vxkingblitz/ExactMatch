@@ -16,4 +16,9 @@ def bd(): return render_template('db.html')
 
 @web_bp.route('/smart_search')
 def smart_search(): return render_template('smart_search.html')
- 
+
+@web_bp.route('/login')
+def login(): return render_template('login.html')
+
+@web_bp.route('/register')
+def register(): return render_template('register.html')
