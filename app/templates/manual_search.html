@@ -11,29 +11,30 @@
 
 <body>
     <header class="header">
-        <div class="header-left">
-            <a href="/home" class="logo">
-                <img src="./static/images/logo.svg" alt="Логотип" class="logo-img">ExactMatch
-            </a>
-            <nav class="nav">
-                <a href="/responses" class="nav-link">Разбор откликов</a>
-                <a href="/manual_search" class="nav-link active">Поиск резюме</a>
-                <a href="/smart_search" class="nav-link">Умный поиск</a>
-                <a href="/database" class="nav-link">История поисков</a>
-            </nav>
-        </div>
-        
-        <div class="header-right">
-            <span id="userBadge"></span>
-            <a id="loginBtn" href="/login" class="login-btn">Войти</a>
-            <button id="logoutBtn" class="logout-btn" style="display:none;">Выйти</button>
+        <div class="navbar">
+            <div class="header-left">
+                <a href="/home" class="logo">
+                    <img src="./static/images/logo.svg" alt="Логотип" class="logo-img">ExactMatch
+                </a>
+                <nav class="nav">
+                    <a href="/responses" class="nav-link">Разбор откликов</a>
+                    <a href="/manual_search" class="nav-link active">Поиск резюме</a>
+                    <a href="/database" class="nav-link">История поисков</a>
+                </nav>
+            </div>
+            
+            <div class="header-right">
+                <span id="userBadge"></span>
+                <a id="loginBtn" href="/login" class="login-btn">Войти</a>
+                <button id="logoutBtn" class="logout-btn" style="display:none;">Выйти</button>
+            </div>
         </div>
     </header>
 
     <div id="notification" class="notification"></div>
 
     <main style="padding: 10px;">
-        <h1 class="page-title" style="margin-left: 60px;">
+        <h1 class="page-title">
             Поиск лучших кандидатов <br>по <span style="color: #00a651;">всей</span> базе данных
         </h1>
         <form class="llm-search">

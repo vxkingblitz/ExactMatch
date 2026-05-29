@@ -7,7 +7,18 @@ body {
     color: #000;
 }
 
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 1400px;
+    margin: 0 auto;
+}
+
 .header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
     display: flex;
     align-items: center; 
     justify-content: space-between;
@@ -30,7 +41,7 @@ body {
 
 .logo {
     font-weight: 450;
-    font-size: 32px;
+    font-size: 24px;
     color:#000;
     text-decoration: none;
     display: flex;
@@ -38,17 +49,14 @@ body {
     gap: 10px; 
 }
 
-.logo:hover{
-    font-weight: 600;
-}
-
 .nav {
     display: flex;
-    gap: 80px;
+    gap: 20px;
 }
 
 .nav-link {
-    font-size: 20px;
+    white-space: nowrap;
+    font-size: 16px;
     font-weight: 500;
     color: #000;
     text-decoration: none;
@@ -98,7 +106,7 @@ body {
 .page-title {
     font-size: 28px;
     font-weight: 700;
-    margin-bottom: 8px;
+    margin-bottom: 20px;
 }
 
 .page-subtitle {
@@ -210,4 +218,7 @@ textarea {
 .notification.error {
     background: #f44336;
 }
-
+main{
+    max-width: 1400px;
+    margin: 0 auto;
+}

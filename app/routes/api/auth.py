@@ -56,15 +56,20 @@ def login_page():
     return render_template('login.html')
 
 
-@auth_bp.route('/login/new')
-def login_new():
-    client_id = current_app.config.get('HH_CLIENT_ID')
-    redirect_uri = current_app.config.get('HH_REDIRECT_URI')
-    auth_url = (
-        f"https://hh.ru/oauth/authorize?response_type=code&client_id={client_id}"
-        f"&redirect_uri={quote_plus(redirect_uri)}"
-    )
-    return redirect(auth_url)
+@auth_bp.route('/register')
+def register():
+    data = request.json
+    email = data.get("email")
+    password = data.get("password")
+    first_name = data.get("first_name")
+    last_name = data.get("last_name")
+
+    if email and password and first_name and last_name:
+        user = User.query.filter_by(email=email).first()
+        if user:
+            return jsonify(success=False, message="Пользователь уже существует")
+        
+        return jsonify(success=True, message="Регистрация выполнена")
 
 
 @auth_bp.route('/login/existing', methods=['POST'])

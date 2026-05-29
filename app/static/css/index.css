@@ -91,10 +91,9 @@ body {
 
 
 .container-full {
-    width: 100%;
-
+    max-width: 1400px;
+    margin: 40px auto;
 }
-
 
 .search-widget {
     display: flex;
