@@ -42,6 +42,8 @@ def search_simple():
     results = []
     for r, l in zip(responses, llm_answer):
         results.append({
+            "id": r.get("id"),
+            "resume_external_id": r.get("resume_external_id"),
             "resume_url": r.get("resume_url"),
             "name": r.get("name") or "Имя скрыто",
             "age": r.get("age"),

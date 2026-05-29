@@ -21,7 +21,7 @@
                     <a href="/responses" class="nav-link active">Разбор откликов</a>
                     <a href="/manual_search" class="nav-link">Поиск резюме</a>
                     <a href="/database" class="nav-link">История поисков</a>
-                    <a href="/statistics" class="nav-link">Статистика</a>
+                    <a href="/statistics" class="nav-link">Нанятые кандидаты</a>
                 </nav>
             </div>
             
@@ -64,33 +64,41 @@
             <div class="results-header">
                 <h2 class="results-title">Результаты поиска</h2>
                 <div class="filters-container">
-                    <div class="filter-group">
-                        <label for="sortSelect">Сортировка:</label>
-                        <select id="sortSelect" class="filter-select">
-                            <option value="desc">По убыванию баллов</option>
-                            <option value="asc">По возрастанию баллов</option>
-                        </select>
+                    <div class="filter-group filter-group--sort">
+                        <span class="filter-label">Сортировка</span>
+                        <div class="sort-toggle-group" role="group" aria-label="Сортировка по баллам">
+                            <button type="button" class="sort-toggle active" data-value="desc" aria-pressed="true">
+                                <span class="sort-toggle__icon" aria-hidden="true">↓</span>
+                                По убыванию
+                            </button>
+                            <button type="button" class="sort-toggle" data-value="asc" aria-pressed="false">
+                                <span class="sort-toggle__icon" aria-hidden="true">↑</span>
+                                По возрастанию
+                            </button>
+                        </div>
                     </div>
-                    
-                    <div class="filter-group">
-                        <label for="scoreSelect">Баллы:</label>
-                        <select id="scoreSelect" class="filter-select" multiple size="3">
-                            <option value="10">10 баллов</option>
-                            <option value="9">9 баллов</option>
-                            <option value="8">8 баллов</option>
-                            <option value="7">7 баллов</option>
-                            <option value="6">6 баллов</option>
-                            <option value="5">5 баллов</option>
-                            <option value="4">4 балла</option>
-                            <option value="3">3 балла</option>
-                            <option value="2">2 балла</option>
-                            <option value="1">1 балл</option>
-                            <option value="0">0 баллов</option>
-                        </select>
+
+                    <div class="filter-group filter-group--scores">
+                        <span class="filter-label">Баллы <span class="filter-hint">можно выбрать несколько</span></span>
+                        <div class="score-chips" id="scoreChips" role="group" aria-label="Фильтр по баллам">
+                            <button type="button" class="score-chip" data-value="10" aria-pressed="false">10</button>
+                            <button type="button" class="score-chip" data-value="9" aria-pressed="false">9</button>
+                            <button type="button" class="score-chip" data-value="8" aria-pressed="false">8</button>
+                            <button type="button" class="score-chip" data-value="7" aria-pressed="false">7</button>
+                            <button type="button" class="score-chip" data-value="6" aria-pressed="false">6</button>
+                            <button type="button" class="score-chip" data-value="5" aria-pressed="false">5</button>
+                            <button type="button" class="score-chip" data-value="4" aria-pressed="false">4</button>
+                            <button type="button" class="score-chip" data-value="3" aria-pressed="false">3</button>
+                            <button type="button" class="score-chip" data-value="2" aria-pressed="false">2</button>
+                            <button type="button" class="score-chip" data-value="1" aria-pressed="false">1</button>
+                            <button type="button" class="score-chip" data-value="0" aria-pressed="false">0</button>
+                        </div>
                     </div>
-                    
-                    <button id="applyFilters" class="btn btn-primary">Применить</button>
-                    <button id="resetFilters" class="btn btn-outline">Сбросить</button>
+
+                    <div class="filter-actions">
+                        <button type="button" id="applyFilters" class="btn btn-primary filter-action-btn">Применить</button>
+                        <button type="button" id="resetFilters" class="btn btn-outline filter-action-btn">Сбросить</button>
+                    </div>
                 </div>
             </div>
             <div class="cards-wrapper">
@@ -98,6 +106,7 @@
             </div>
         </section>
     </main>
+    <script src="./static/js/hire.js"></script>
     <script src="./static/js/responses.js"></script>
     <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
 </body>

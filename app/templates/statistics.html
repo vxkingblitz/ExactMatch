@@ -21,7 +21,7 @@
                     <a href="/responses" class="nav-link">Разбор откликов</a>
                     <a href="/manual_search" class="nav-link">Поиск резюме</a>
                     <a href="/database" class="nav-link">История поисков</a>
-                    <a href="/statistics" class="nav-link active">Статистика</a>
+                    <a href="/statistics" class="nav-link active">Нанятые кандидаты</a>
                 </nav>
             </div>
             
@@ -35,141 +35,28 @@
 
     <main>
         <h1 class="page-title">Статистика</h1>
-        <section class="criteria-block">
+        <section class="criteria-block" style="margin-bottom: 20px;">
             <div class="criteria-header">
                 <h3>Кандидаты</h3>
                 <select name="candidateSelect" id="candidateSelect">
                 </select>
             </div>
         </section>
+
+        <section class="criteria-block stats-section" id="statsSection" hidden style="margin-bottom: 20px;">
+            <h3 class="stats-section__title">Показатели</h3>
+            <div class="stats-fields" id="statsFields"></div>
+            <div class="stats-summary" id="statsSummary"></div>
+        </section>
         
-        <section class="criteria-block">
-            <div id="chart"></div>
+        <section class="criteria-block" id="chart" style="margin-bottom: 20px;">
         </section>
     </main>
-    <script src="./static/js/responses.js"></script>
-    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
 </body>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-<script>
-    // document.addEventListener("DOMContentLoaded", function () {
-    //     var chartContainer = document.querySelector("#chart");
-    //     if (chartContainer) {
-    //         var chart = new ApexCharts(chartContainer, {
-    //             series: [
-    //                 {
-    //                     name: 'Статистика',
-    //                     data: [1, 5, 10, 7, 8, 4],
-    //                 },
-    //             ],
-    //             chart: {
-    //                 type: 'radar',
-    //                 toolbar: { show: false },
-    //                 foreColor: '#232323',
-    //                 background: '#fff',
-    //                 fontFamily: 'Montserrat, sans-serif',
-    //             },
-    //             stroke: {
-    //                 width: 3,
-    //                 colors: ['#00a651'],
-    //                 dashArray: 0,
-    //             },
-    //             fill: {
-    //                 opacity: 0.35,
-    //                 colors: ['#00a651'],
-    //                 type: 'solid'
-    //             },
-    //             markers: {
-    //                 size: 5,
-    //                 colors: ['#fff'],
-    //                 strokeColors: '#00a651',
-    //                 strokeWidth: 3,
-    //                 hover: { size: 7 }
-    //             },
-    //             dataLabels: {
-    //                 style: {
-    //                     fontSize: '16px',
-    //                     fontFamily: 'Montserrat, sans-serif',
-    //                     colors: ['#232323'],
-    //                     fontWeight: 500
-    //                 },
-    //                 background: {
-    //                     enabled: true,
-    //                     borderRadius: 6,
-    //                     borderWidth: 2,
-    //                     borderColor: '#00a651',
-    //                 }
-    //             },
-    //             yaxis: {
-    //                 stepSize: 1,
-    //                 show: false,
-    //                 min: 0,
-    //                 max: 10,
-    //             },
-    //             xaxis: {
-    //                 categories: [
-    //                     'Опоздания',
-    //                     'Просроченные дедлайны',
-    //                     'Качество работы',
-    //                     'Скорость выполнения задач',
-    //                     'Коммуникация и обратная связь',
-    //                     'Адаптивность к обратной связи'
-    //                 ],
-    //                 labels: {
-    //                     show: true,
-    //                     style: {
-    //                         colors: Array(6).fill('#232323'),
-    //                         fontSize: '14px',
-    //                         fontFamily: 'Montserrat, sans-serif',
-    //                         fontWeight: 500,
-    //                     }
-    //                 }
-    //             },
-    //             plotOptions: {
-    //                 radar: {
-    //                     polygons: {
-    //                         strokeColors: '#d4d8e1',
-    //                         connectorColors: '#e9ecef',
-    //                         fill: {
-    //                             colors: ['#f9f9fb', '#fff']
-    //                         }
-    //                     }
-    //                 }
-    //             },
-    //             grid: {
-    //                 show: true,
-    //                 borderColor: '#e9ecef',
-    //                 xaxis: { lines: { show: false } },
-    //                 yaxis: { lines: { show: false } },
-    //             },
-    //             legend: {
-    //                 show: false
-    //             },
-    //             tooltip: {
-    //                 theme: 'light',
-    //                 style: {
-    //                     fontSize: '14px',
-    //                     fontFamily: 'Montserrat, sans-serif',
-    //                 }
-    //             }
-    //         });
-    //         chart.render();
-    //     } else {
-    //         console.error('Элемент #chart не найден!');
-    //     }
-    // });
 
-    document.addEventListener("DOMContentLoaded", function() {
-        async function loadCandidates() {
-            try {
-                const response = await fetch("/api/candidates/");
-                const candidates = await response.json();
-                console.log(candidates);
-            } catch (err) {
-                console.error("Ошибка загрузки кандидатов:", err);
-            }
-        }
-        loadCandidates();
-    });
-</script>
+
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script src="./static/js/statistics.js"></script>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+
 </html>

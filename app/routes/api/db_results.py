@@ -47,7 +47,8 @@ def get_resumes(search_id):
     resumes = Resume.query.filter_by(search_id=search.id).all()
     return jsonify([
         {
-            "resume_id": r.resume_id,
+            "db_id": r.id,
+            "id": r.id,
             "name": r.name,
             "age": r.age,
             "area": r.area,

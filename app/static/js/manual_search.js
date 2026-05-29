@@ -620,6 +620,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="card-footer">
                     <a href="${resume.resume_url || "#"}" target="_blank" class="btn btn-outline">Просмотреть профиль</a>
+                    <button type="button" class="btn btn-green" onclick="hireCandidate(${resume.id})">Нанять кандидата</button>
                 </div>
             </div>
         `;

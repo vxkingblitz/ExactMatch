@@ -5,42 +5,7 @@ from app.models import (
     TestResume,
     TestVacancy,
     TestVacancyResponse,
-    TestCandidate,
 )
-
-
-def _seed_candidates_if_empty():
-    if TestCandidate.query.first() is not None:
-        return
-
-    candidates = [
-        TestCandidate(
-            first_name="Иван",
-            last_name="Смирнов",
-            age=27,
-            position="Python Backend Developer",
-        ),
-        TestCandidate(
-            first_name="Анна",
-            last_name="Петрова",
-            age=25,
-            position="Data Analyst",
-        ),
-        TestCandidate(
-            first_name="Олег",
-            last_name="Кузнецов",
-            age=24,
-            position="QA Engineer",
-        ),
-        TestCandidate(
-            first_name="Мария",
-            last_name="Волкова",
-            age=30,
-            position="Senior Python Developer",
-        ),
-    ]
-    db.session.add_all(candidates)
-    db.session.commit()
 
 
 def _ensure_response_links():
@@ -76,7 +41,6 @@ def seed_test_data_if_empty():
         TestVacancy.query.filter_by(external_id="vac-101").first() is not None
         or TestResume.query.filter_by(external_id="res-201").first() is not None
     ):
-        _seed_candidates_if_empty()
         _ensure_response_links()
         return
 
@@ -231,5 +195,4 @@ def seed_test_data_if_empty():
 
     db.session.add_all(vacancies + resumes + areas + roles)
     db.session.flush()
-    _seed_candidates_if_empty()
     _ensure_response_links()

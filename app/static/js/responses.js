@@ -10,12 +10,51 @@ document.addEventListener("DOMContentLoaded", async() => {
     let allResumes = [];
     let filteredResumes = [];
 
+    initFilterControls();
+
     if (applyBtn) {
         applyBtn.addEventListener("click", applyFilters);
     }
-    
+
     if (resetBtn) {
         resetBtn.addEventListener("click", resetFilters);
+    }
+
+    function initFilterControls() {
+        document.querySelectorAll(".sort-toggle").forEach((btn) => {
+            btn.addEventListener("click", () => setSortDirection(btn.dataset.value));
+        });
+
+        document.querySelectorAll(".score-chip").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const active = btn.classList.toggle("active");
+                btn.setAttribute("aria-pressed", String(active));
+            });
+        });
+    }
+
+    function getSortDirection() {
+        return document.querySelector(".sort-toggle.active")?.dataset.value || "desc";
+    }
+
+    function setSortDirection(value) {
+        document.querySelectorAll(".sort-toggle").forEach((btn) => {
+            const isActive = btn.dataset.value === value;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-pressed", String(isActive));
+        });
+    }
+
+    function getSelectedScores() {
+        return Array.from(document.querySelectorAll(".score-chip.active"))
+            .map((btn) => parseInt(btn.dataset.value, 10));
+    }
+
+    function clearScoreChips() {
+        document.querySelectorAll(".score-chip").forEach((btn) => {
+            btn.classList.remove("active");
+            btn.setAttribute("aria-pressed", "false");
+        });
     }
 
     try {
@@ -42,38 +81,31 @@ document.addEventListener("DOMContentLoaded", async() => {
     }
 
     function applyFilters() {
-        const sortSelect = document.getElementById("sortSelect");
-        const scoreSelect = document.getElementById("scoreSelect");
-        
-        const selectedScores = Array.from(scoreSelect.selectedOptions).map(opt => parseInt(opt.value));
-        
+        const selectedScores = getSelectedScores();
+
         let filtered = allResumes;
         if (selectedScores.length > 0) {
-            filtered = allResumes.filter(resume => {
+            filtered = allResumes.filter((resume) => {
                 const score = resume.score ?? 0;
                 return selectedScores.includes(Math.floor(score));
             });
         }
-        
-        const sortDirection = sortSelect.value;
+
+        const sortDirection = getSortDirection();
         filtered.sort((a, b) => {
             const scoreA = a.score ?? 0;
             const scoreB = b.score ?? 0;
-            
             return sortDirection === "desc" ? scoreB - scoreA : scoreA - scoreB;
         });
-        
+
         filteredResumes = filtered;
         renderResumes(filteredResumes);
     }
 
     function resetFilters() {
-        const sortSelect = document.getElementById("sortSelect");
-        const scoreSelect = document.getElementById("scoreSelect");
-        
-        sortSelect.value = "desc";
-        Array.from(scoreSelect.options).forEach(opt => opt.selected = false);
-        
+        setSortDirection("desc");
+        clearScoreChips();
+
         filteredResumes = [...allResumes].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
         renderResumes(filteredResumes);
     }
@@ -238,10 +270,10 @@ document.addEventListener("DOMContentLoaded", async() => {
                     <div class="comment">
                         <h3>Комментарий модели</h3>
                         <p>${comment}</p>
-                    </div>
-
+                    </div>               
                     <div class="card-footer">
                         <a href="${resume.resume_url || "#"}" target="_blank" class="btn btn-outline">Просмотреть профиль</a>
+                        <button class="btn btn-green" onclick="hireCandidate(${resume.id})">Нанять кандидата</button>
                     </div>
                 </div>
             `;

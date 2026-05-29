@@ -148,7 +148,8 @@
 
 .card-footer {
     display: flex;
-    justify-content: space-between;
+    justify-content: start;
+    gap: 10px;
     align-items: flex-end;
     margin-top: 20px;
 }
