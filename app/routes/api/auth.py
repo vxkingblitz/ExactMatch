@@ -75,11 +75,11 @@ def register():
 @auth_bp.route('/login/existing', methods=['POST'])
 def login_existing():    
     data = request.json
-    first_name = data.get("first_name")
-    last_name = data.get("last_name")
+    email = data.get("email")
+    password = data.get("password")
 
-    if first_name and last_name:
-        user = User.query.filter_by(first_name=first_name, last_name=last_name).first()
+    if email and password:
+        user = User.query.filter_by(email=email, password=password).first()
         if user:
             session['user_id'] = user.id
             return jsonify(success=True, message="Вход выполнен")
