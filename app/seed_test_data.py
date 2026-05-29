@@ -5,11 +5,79 @@ from app.models import (
     TestResume,
     TestVacancy,
     TestVacancyResponse,
+    TestCandidate,
 )
 
 
+def _seed_candidates_if_empty():
+    if TestCandidate.query.first() is not None:
+        return
+
+    candidates = [
+        TestCandidate(
+            first_name="Иван",
+            last_name="Смирнов",
+            age=27,
+            position="Python Backend Developer",
+        ),
+        TestCandidate(
+            first_name="Анна",
+            last_name="Петрова",
+            age=25,
+            position="Data Analyst",
+        ),
+        TestCandidate(
+            first_name="Олег",
+            last_name="Кузнецов",
+            age=24,
+            position="QA Engineer",
+        ),
+        TestCandidate(
+            first_name="Мария",
+            last_name="Волкова",
+            age=30,
+            position="Senior Python Developer",
+        ),
+    ]
+    db.session.add_all(candidates)
+    db.session.commit()
+
+
+def _ensure_response_links():
+    links = [
+        ("vac-101", ["res-201", "res-204"]),
+        ("vac-102", ["res-202", "res-201"]),
+        ("vac-103", ["res-203"]),
+    ]
+    for vac_id, resume_ids in links:
+        vacancy = TestVacancy.query.filter_by(external_id=vac_id).first()
+        if vacancy is None:
+            continue
+        for resume_id in resume_ids:
+            resume = TestResume.query.filter_by(external_id=resume_id).first()
+            if resume is None:
+                continue
+            exists = TestVacancyResponse.query.filter_by(
+                vacancy_id=vacancy.id,
+                resume_id=resume.id,
+            ).first()
+            if exists is None:
+                db.session.add(
+                    TestVacancyResponse(
+                        vacancy_id=vacancy.id,
+                        resume_id=resume.id,
+                    )
+                )
+    db.session.commit()
+
+
 def seed_test_data_if_empty():
-    if TestVacancy.query.first() is not None:
+    if (
+        TestVacancy.query.filter_by(external_id="vac-101").first() is not None
+        or TestResume.query.filter_by(external_id="res-201").first() is not None
+    ):
+        _seed_candidates_if_empty()
+        _ensure_response_links()
         return
 
     vacancies = [
@@ -148,11 +216,11 @@ def seed_test_data_if_empty():
     ]
 
     areas = [
-        TestArea(external_id="1", name="Москва", type="city"),
-        TestArea(external_id="2", name="Санкт-Петербург", type="city"),
-        TestArea(external_id="88", name="Казань", type="city"),
-        TestArea(external_id="3", name="Екатеринбург", type="city"),
-        TestArea(external_id="113", name="Россия", type="country"),
+        TestArea(external_id="1", name="Москва", type="city", region="Москва"),
+        TestArea(external_id="2", name="Санкт-Петербург", type="city", region="Санкт-Петербург"),
+        TestArea(external_id="88", name="Казань", type="city", region="Казань"),
+        TestArea(external_id="3", name="Екатеринбург", type="city", region="Екатеринбург"),
+        TestArea(external_id="113", name="Россия", type="country", region="Россия"),
     ]
 
     roles = [
@@ -163,23 +231,5 @@ def seed_test_data_if_empty():
 
     db.session.add_all(vacancies + resumes + areas + roles)
     db.session.flush()
-
-    resume_by_external = {r.external_id: r for r in resumes}
-    vacancy_by_external = {v.external_id: v for v in vacancies}
-
-    links = [
-        ("vac-101", ["res-201", "res-204"]),
-        ("vac-102", ["res-202", "res-201"]),
-        ("vac-103", ["res-203"]),
-    ]
-    for vac_id, resume_ids in links:
-        vacancy = vacancy_by_external[vac_id]
-        for resume_id in resume_ids:
-            db.session.add(
-                TestVacancyResponse(
-                    vacancy_id=vacancy.id,
-                    resume_id=resume_by_external[resume_id].id,
-                )
-            )
-
-    db.session.commit()
+    _seed_candidates_if_empty()
+    _ensure_response_links()

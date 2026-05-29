@@ -34,7 +34,8 @@ def create_app():
     from app.routes.api.save_results import save_bp
     from app.routes.api.db_results import db_bp
     from app.routes.api.auth import auth_bp
-    
+    from app.routes.api.candidates import candidates_bp
+
     app.register_blueprint(web_bp)
     app.register_blueprint(responses_bp)
     app.register_blueprint(manual_search_bp)
@@ -42,5 +43,6 @@ def create_app():
     app.register_blueprint(db_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(smart_search_bp)
+    app.register_blueprint(candidates_bp)
 
     return app
