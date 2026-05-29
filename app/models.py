@@ -208,13 +208,7 @@ class TestCandidate(db.Model):
     position = db.Column(db.String(255), nullable=False)
     resume_id = db.Column(db.Integer, db.ForeignKey("test_resumes.id"), nullable=False, unique=True)
 
-
-    lateness = db.Column(db.Integer, nullable=True, default=0)
-    deadline_misses = db.Column(db.Integer, nullable=True, default=0)
-    work_quality = db.Column(db.Integer, nullable=True, default=0)
-    task_speed = db.Column(db.Integer, nullable=True, default=0)
-    communication = db.Column(db.Integer, nullable=True, default=0)
-    adaptability = db.Column(db.Integer, nullable=True, default=0)
+    goals = db.Column(db.JSON, nullable=False)
 
     def __repr__(self):
         return (

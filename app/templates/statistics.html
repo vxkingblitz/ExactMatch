@@ -20,8 +20,10 @@
                 <nav class="nav">
                     <a href="/responses" class="nav-link">Разбор откликов</a>
                     <a href="/manual_search" class="nav-link">Поиск резюме</a>
+                    {% if session.get("user_id") %}
                     <a href="/database" class="nav-link">История поисков</a>
                     <a href="/statistics" class="nav-link active">Нанятые кандидаты</a>
+                    {% endif %}
                 </nav>
             </div>
             
@@ -45,11 +47,14 @@
 
         <section class="criteria-block stats-section" id="statsSection" hidden style="margin-bottom: 20px;">
             <h3 class="stats-section__title">Показатели</h3>
-            <div class="stats-fields" id="statsFields"></div>
+            <div class="stats-weeks" id="statsWeeks"></div>
+
+            <div style="display: grid; grid-template-columns: 40% 60%; gap: 20px;">
+                <div class="stats-fields" id="statsFields"></div>
+                <div id="chart"></div>
+            </div>
             <div class="stats-summary" id="statsSummary"></div>
-        </section>
-        
-        <section class="criteria-block" id="chart" style="margin-bottom: 20px;">
+            <div class="candidate-status" id="candidateStatus"></div>
         </section>
     </main>
 </body>

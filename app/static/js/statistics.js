@@ -1,6 +1,8 @@
 document.addEventListener("DOMContentLoaded", function() {
     let chart = null;
     let currentCandidateId = null;
+    let currentGoals = [];
+    let currentWeek = 1;
     let saveTimer = null;
 
     const STAT_FIELDS = [
@@ -65,6 +67,63 @@ document.addEventListener("DOMContentLoaded", function() {
         return (Math.round(value * 100) / 100).toFixed(2);
     }
 
+    function formatDateRange(startDate, endDate) {
+        const format = (iso) => {
+            if (!iso) return "";
+            const [year, month, day] = iso.split("-");
+            return `${day}.${month}.${year}`;
+        };
+        const start = format(startDate);
+        const end = format(endDate);
+        if (start && end) return `${start} – ${end}`;
+        return start || end || "";
+    }
+
+    function getWeekData(weekNumber) {
+        return currentGoals.find((item) => item.week === weekNumber) || null;
+    }
+
+    function calcCardScore(stats, card) {
+        const normalized = normalizeStats(stats);
+        return card.calc(normalized) / card.divisor;
+    }
+
+    function calcFourWeekAverages() {
+        if (!currentGoals.length) {
+            return SUMMARY_CARDS.map((card) => ({
+                key: card.key,
+                title: card.title,
+                value: 0,
+            }));
+        }
+        const count = currentGoals.length;
+        return SUMMARY_CARDS.map((card) => {
+            const total = currentGoals.reduce(
+                (sum, week) => sum + calcCardScore(week, card),
+                0
+            );
+            return {
+                key: card.key,
+                title: card.title,
+                value: total / count,
+            };
+        });
+    }
+
+    function calcCandidateStatus() {
+        const averages = Object.fromEntries(
+            calcFourWeekAverages().map((item) => [item.key, item.value])
+        );
+        const { overall, tasks, communication: comm } = averages;
+        if (overall < 4) {
+            return { text: "Отклонено", type: "rejected" };
+        }
+        if (overall > 7 && tasks > 8 && comm > 7.5) {
+            return { text: "Кандидат", type: "candidate" };
+        }
+        return { text: "Возможный кандидат", type: "possible" };
+    }
+
     function renderSummaryScores(stats) {
         const container = document.getElementById("statsSummary");
         if (!container) return;
@@ -81,8 +140,31 @@ document.addEventListener("DOMContentLoaded", function() {
         }).join("");
     }
 
+    function renderCandidateStatus() {
+        const container = document.getElementById("candidateStatus");
+        if (!container) return;
+
+        const status = calcCandidateStatus();
+        const averages = calcFourWeekAverages();
+        container.innerHTML = `
+            <div class="candidate-status__header">
+                <span class="candidate-status__label">Итоговый статус:</span>
+                <span class="candidate-status__value candidate-status__value--${status.type}">${status.text}</span>
+            </div>
+            <div class="candidate-status__averages">
+                ${averages.map((item) => `
+                    <article class="candidate-status__avg-card">
+                        <span class="candidate-status__avg-title">${item.title} (ср. за 4 нед.)</span>
+                        <span class="candidate-status__avg-value">${formatSummaryScore(item.value)}</span>
+                    </article>
+                `).join("")}
+            </div>
+        `;
+    }
+
     function updateStatsView(stats) {
         renderSummaryScores(stats);
+        renderCandidateStatus();
         renderCandidateChart(stats);
     }
 
@@ -98,6 +180,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 foreColor: "#232323",
                 background: "#fff",
                 fontFamily: "Montserrat, sans-serif",
+                height: "200px",
             },
             stroke: {
                 width: 3,
@@ -183,6 +266,15 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 
+    function syncCurrentWeekFromInputs() {
+        const weekData = getWeekData(currentWeek);
+        if (!weekData) return;
+
+        document.querySelectorAll("#statsFields input[data-key]").forEach((input) => {
+            weekData[input.dataset.key] = clampStat(parseInt(input.value, 10));
+        });
+    }
+
     function getStatsFromInputs() {
         const stats = {};
         document.querySelectorAll("#statsFields input[data-key]").forEach((input) => {
@@ -191,9 +283,42 @@ document.addEventListener("DOMContentLoaded", function() {
         return stats;
     }
 
-    function renderStatInputs(stats) {
+    function renderWeekTabs() {
+        const container = document.getElementById("statsWeeks");
+        if (!container) return;
+
+        container.innerHTML = currentGoals.map((week) => {
+            const range = formatDateRange(week.StartDate, week.EndDate);
+            const label = range
+                ? `Неделя ${week.week} (${range})`
+                : `Неделя ${week.week}`;
+            const activeClass = week.week === currentWeek ? " stats-week-tab--active" : "";
+            return `
+                <button
+                    type="button"
+                    class="stats-week-tab${activeClass}"
+                    data-week="${week.week}"
+                >${label}</button>
+            `;
+        }).join("");
+
+        container.querySelectorAll(".stats-week-tab").forEach((button) => {
+            button.addEventListener("click", onWeekTabClick);
+        });
+    }
+
+    function onWeekTabClick() {
+        syncCurrentWeekFromInputs();
+        currentWeek = parseInt(this.dataset.week, 10);
+        renderWeekTabs();
+        renderStatInputs(getWeekData(currentWeek));
+        updateStatsView(getStatsFromInputs());
+    }
+
+    function renderStatInputs(weekData) {
         const container = document.getElementById("statsFields");
         const section = document.getElementById("statsSection");
+        const stats = weekData || {};
 
         container.innerHTML = STAT_FIELDS.map((field) => `
             <label class="stat-field">
@@ -222,6 +347,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (this.value !== "" && String(clamped) !== this.value) {
             this.value = clamped;
         }
+        syncCurrentWeekFromInputs();
         const stats = getStatsFromInputs();
         updateStatsView(stats);
         scheduleSaveStats();
@@ -236,12 +362,12 @@ document.addEventListener("DOMContentLoaded", function() {
     async function saveStats() {
         if (!currentCandidateId) return;
 
-        const stats = getStatsFromInputs();
+        syncCurrentWeekFromInputs();
         try {
             const res = await fetch(`/api/candidates/${currentCandidateId}/statistics/`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(stats),
+                body: JSON.stringify({ goals: currentGoals }),
             });
             if (!res.ok) throw new Error("Ошибка сохранения статистики");
         } catch (e) {
@@ -252,10 +378,13 @@ document.addEventListener("DOMContentLoaded", function() {
     async function loadCandidateStats(candidateId) {
         const res = await fetch(`/api/candidates/${candidateId}/statistics/`);
         if (!res.ok) throw new Error("Ошибка получения статистики кандидата");
-        const stats = await res.json();
+        const data = await res.json();
         currentCandidateId = candidateId;
-        renderStatInputs(stats);
-        updateStatsView(stats);
+        currentGoals = Array.isArray(data.goals) ? data.goals : [];
+        currentWeek = currentGoals[0]?.week || 1;
+        renderWeekTabs();
+        renderStatInputs(getWeekData(currentWeek));
+        updateStatsView(getStatsFromInputs());
     }
 
     async function loadCandidates() {
@@ -284,6 +413,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 const candidateId = this.value;
                 if (!candidateId) {
                     currentCandidateId = null;
+                    currentGoals = [];
                     document.getElementById("statsSection").hidden = true;
                     return;
                 }

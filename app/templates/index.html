@@ -20,8 +20,10 @@
                 <nav class="nav">
                     <a href="/responses" class="nav-link">Разбор откликов</a>
                     <a href="/manual_search" class="nav-link">Поиск резюме</a>
+                    {% if session.get("user_id") %}
                     <a href="/database" class="nav-link">История поисков</a>
                     <a href="/statistics" class="nav-link">Нанятые кандидаты</a>
+                    {% endif %}
                 </nav>
             </div>
             
