@@ -1,4 +1,4 @@
-document.getElementById("loginForm").addEventListener("submit", function (e) {
+document.getElementById("registerForm").addEventListener("submit", function (e) {
     e.preventDefault();
 
     const email = document.getElementById("email").value.trim();
@@ -21,9 +21,9 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, first_name, last_name })
     })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (ok && data.success) {
                 showNotification("Регистрация выполнена успешно");
                 window.location.href = "/home";
             } else {

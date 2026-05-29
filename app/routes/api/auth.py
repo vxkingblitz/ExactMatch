@@ -1,7 +1,7 @@
-from flask import Blueprint, current_app, redirect, request, session, jsonify, render_template
-from urllib.parse import quote_plus
+from flask import Blueprint, current_app, redirect, request, session, jsonify
 from datetime import datetime, timedelta
 from app.models import db, User
+from werkzeug.security import generate_password_hash, check_password_hash
 import requests
 
 auth_bp = Blueprint('auth_bp', __name__)
@@ -36,13 +36,21 @@ def index():
 
         user = User.query.filter_by(hh_user_id=hh_user_id).first()
         if not user:
-            user = User(hh_user_id=hh_user_id)
+            user = User(
+                hh_user_id=hh_user_id,
+                email=me.get('email') or f"{hh_user_id}@hh.local",
+                password=generate_password_hash(''),
+                access_token=access_token,
+                refresh_token=refresh_token,
+            )
 
         user.access_token = access_token
         user.refresh_token = refresh_token
         user.expires_at = datetime.now() + timedelta(seconds=expires_in)
         user.first_name = first_name
         user.last_name = last_name
+        if me.get('email'):
+            user.email = me.get('email')
 
         db.session.add(user)
         db.session.commit()
@@ -51,42 +59,51 @@ def index():
     
     return redirect('/home')
 
-@auth_bp.route('/login')
-def login_page():
-    return render_template('login.html')
+@auth_bp.route('/register', methods=['POST'])
+def register_user():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    first_name = (data.get("first_name") or "").strip()
+    last_name = (data.get("last_name") or "").strip()
 
+    if not all([email, password, first_name, last_name]):
+        return jsonify(success=False, message="Заполните все поля"), 400
 
-@auth_bp.route('/register')
-def register():
-    data = request.json
-    email = data.get("email")
-    password = data.get("password")
-    first_name = data.get("first_name")
-    last_name = data.get("last_name")
+    if User.query.filter_by(email=email).first():
+        return jsonify(success=False, message="Пользователь уже существует"), 409
 
-    if email and password and first_name and last_name:
-        user = User.query.filter_by(email=email).first()
-        if user:
-            return jsonify(success=False, message="Пользователь уже существует")
-        
-        return jsonify(success=True, message="Регистрация выполнена")
+    user = User(
+        hh_user_id=f"local:{email}",
+        email=email,
+        password=generate_password_hash(password),
+        first_name=first_name,
+        last_name=last_name,
+        access_token="",
+        refresh_token="",
+    )
+    db.session.add(user)
+    db.session.commit()
+
+    session['user_id'] = user.id
+    return jsonify(success=True, message="Регистрация выполнена")
 
 
 @auth_bp.route('/login/existing', methods=['POST'])
-def login_existing():    
-    data = request.json
-    email = data.get("email")
-    password = data.get("password")
+def login_existing():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
 
-    if email and password:
-        user = User.query.filter_by(email=email, password=password).first()
-        if user:
-            session['user_id'] = user.id
-            return jsonify(success=True, message="Вход выполнен")
-        
-        return jsonify(success=False, message="Пользователь не найден")
+    if not email or not password:
+        return jsonify(success=False, message="Укажите email и пароль"), 400
 
-    return jsonify(success=False, message="Имя и фамилия обязательны")
+    user = User.query.filter_by(email=email).first()
+    if user and check_password_hash(user.password, password):
+        session['user_id'] = user.id
+        return jsonify(success=True, message="Вход выполнен")
+
+    return jsonify(success=False, message="Неверный email или пароль"), 401
 
 
 @auth_bp.route('/logout')

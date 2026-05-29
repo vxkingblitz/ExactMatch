@@ -19,9 +19,9 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
     })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (ok && data.success) {
                 showNotification("Вход выполнен успешно");
                 window.location.href = "/home";
             } else {
