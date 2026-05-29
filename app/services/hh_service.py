@@ -1,8 +1,16 @@
 import requests
 from flask import current_app
-from app.models import db, User
+from app.models import (
+    db,
+    User,
+    TestArea,
+    TestProfessionalRole,
+    TestResume,
+    TestVacancy,
+)
 from datetime import datetime, timedelta
 from typing import Optional, Union
+
 
 class HHService:
     def exchange_code_for_token(self, code: str):
@@ -48,7 +56,7 @@ class HHService:
     def __init__(self):
         self.base_url = "https://api.hh.ru"
         self.employer_id = current_app.config.get('HH_EMPLOYER_ID', '-')
-        self.user_agent = current_app.config.get('USER_AGENT', '-') #TODO:Указывается с карточки приложения на hh. 
+        self.user_agent = current_app.config.get('USER_AGENT', '-')
 
     def _resolve_user(self, user_or_id: Optional[Union[int, User]]):
         if user_or_id is None:
@@ -103,208 +111,61 @@ class HHService:
     def hh_api_request_for_user(self, user_or_id: Union[int, User], method: str, url: str, **kwargs):
         return self._request(method, url, user=user_or_id, **kwargs)
 
+    def _get_test_vacancy(self, vacancy_id):
+        return TestVacancy.query.filter_by(external_id=str(vacancy_id)).first()
+
     def get_vacancies(self, employer_id=None, user: Optional[Union[int, User]] = None):
-        if employer_id is None:
-            employer_id = self.employer_id
-
-        url = f"{self.base_url}/employers/{employer_id}/vacancies/active"
-        vacancies, page = [], 0
-
-        while True:
-            try:
-                resp = self._request('GET', url, user=user, params={"page": page, "per_page": 50, "all_accessible": "true"})
-                data = resp.json()
-                vacancies.extend(data.get("items", []))
-
-                if page >= data.get("pages", 0) - 1:
-                    break
-                page += 1
-
-            except Exception as e:
-                current_app.logger.error(f"Ошибка при получении вакансий: {e}")
-                break
-
-        return vacancies
+        _ = employer_id, user
+        return [v.to_list_item() for v in TestVacancy.query.order_by(TestVacancy.name).all()]
 
     def get_vacancy_info(self, vacancy_id, user: Optional[Union[int, User]] = None):
-        url = f"{self.base_url}/vacancies/{vacancy_id}"
-
-        try:
-            resp = self._request('GET', url, user=user)
-            data = resp.json()
-
-            information = {
-                "name": data.get("name"),
-                "description": data.get("description"),
-                "experience": data.get("experience", {}),
-                "salary": data.get("salary"),
-                "professional_roles": data.get("professional_roles", []),
-                "schedule": data.get("schedule", {}),
-                "employment": data.get("employment", {}),
-                "work_schedule_by_days": data.get("work_schedule_by_days", []),
-                "work_format": data.get("work_format", []),
-                "working_hours": data.get("working_hours", []),
-                "key_skills": data.get("key_skills", [])
-            }
-
-            return information
-
-        except Exception as e:
-            current_app.logger.error(f"Ошибка при получении информации о вакансии {vacancy_id}: {e}")
-            return {}
+        _ = user
+        vacancy = self._get_test_vacancy(vacancy_id)
+        return vacancy.to_info_dict() if vacancy else {}
 
     def get_professional_roles(self, user: Optional[Union[int, User]] = None):
-        try:
-            resp = self._request('GET', f"{self.base_url}/professional_roles", user=user)
-            roles_data = resp.json()
-
-            all_roles = []
-            for category in roles_data.get('categories', []):
-                for role in category.get('roles', []):
-                    all_roles.append({
-                        "id": role['id'],
-                        "name": role['name'],
-                        "category": category['name']
-                    })
-
-            all_roles.sort(key=lambda x: x['name'])
-            return all_roles
-
-        except Exception as e:
-            current_app.logger.error(f"Ошибка при получении профессиональных ролей: {e}")
-            return [
-                {"id": "96", "name": "Инженер", "category": "Производство"},
-                {"id": "1", "name": "Программист", "category": "IT"},
-                {"id": "2", "name": "Дизайнер", "category": "Творчество"},
-                {"id": "3", "name": "Менеджер", "category": "Управление"},
-                {"id": "4", "name": "Аналитик", "category": "Аналитика"},
-                {"id": "5", "name": "Тестировщик", "category": "IT"},
-                {"id": "6", "name": "Маркетолог", "category": "Маркетинг"},
-                {"id": "7", "name": "Бухгалтер", "category": "Финансы"},
-                {"id": "8", "name": "Юрист", "category": "Юриспруденция"}
-            ]
+        _ = user
+        roles = TestProfessionalRole.query.order_by(TestProfessionalRole.name).all()
+        return [r.to_dict() for r in roles]
 
     def get_areas(self, user: Optional[Union[int, User]] = None):
-        try:
-            resp = self._request('GET', f"{self.base_url}/areas", user=user)
-            areas_data = resp.json()
-
-            russia = next((country for country in areas_data if country["name"] == "Россия"), None)
-            if not russia:
-                return self._get_fallback_areas()
-
-            def extract_main_areas(areas_list, level=0):
-                result = []
-                for area in areas_list:
-                    if level == 0:
-                        result.append({
-                            "id": area["id"],
-                            "name": area["name"],
-                            "type": "region"
-                        })
-                        if area.get("areas"):
-                            for subarea in area["areas"]:
-                                if ("город" in subarea["name"].lower() or
-                                    subarea["name"] in ["Москва", "Санкт-Петербург"]):
-                                    result.append({
-                                        "id": subarea["id"],
-                                        "name": subarea["name"],
-                                        "type": "city",
-                                        "region": area["name"]
-                                    })
-                return result
-
-            main_areas = extract_main_areas(russia["areas"])
-
-            popular_cities = [
-                {"id": "1", "name": "Москва", "type": "city"},
-                {"id": "2", "name": "Санкт-Петербург", "type": "city"},
-                {"id": "3", "name": "Екатеринбург", "type": "city"},
-                {"id": "4", "name": "Новосибирск", "type": "city"},
-                {"id": "66", "name": "Нижний Новгород", "type": "city"},
-                {"id": "76", "name": "Ростов-на-Дону", "type": "city"},
-                {"id": "88", "name": "Казань", "type": "city"},
-                {"id": "104", "name": "Челябинск", "type": "city"},
-                {"id": "99", "name": "Самара", "type": "city"},
-                {"id": "95", "name": "Уфа", "type": "city"},
-                {"id": "113", "name": "Россия", "type": "country"}
-            ]
-
-            all_areas = popular_cities + main_areas
-
-            seen = set()
-            unique_areas = []
-            for area in all_areas:
-                if area["id"] not in seen:
-                    seen.add(area["id"])
-                    unique_areas.append(area)
-
-            unique_areas.sort(key=lambda x: x["name"])
-
-            return unique_areas
-
-        except Exception as e:
-            current_app.logger.error(f"Ошибка при получении регионов: {e}")
-            return self._get_fallback_areas()
-
-    def _get_fallback_areas(self):
-        return [
-            {"id": "1", "name": "Москва", "type": "city"},
-            {"id": "2", "name": "Санкт-Петербург", "type": "city"},
-            {"id": "3", "name": "Екатеринбург", "type": "city"},
-            {"id": "4", "name": "Новосибирск", "type": "city"},
-            {"id": "66", "name": "Нижний Новгород", "type": "city"},
-            {"id": "76", "name": "Ростов-на-Дону", "type": "city"},
-            {"id": "88", "name": "Казань", "type": "city"},
-            {"id": "104", "name": "Челябинск", "type": "city"},
-            {"id": "99", "name": "Самара", "type": "city"},
-            {"id": "95", "name": "Уфа", "type": "city"},
-            {"id": "113", "name": "Россия", "type": "country"}
-        ]
+        _ = user
+        areas = TestArea.query.order_by(TestArea.name).all()
+        return [a.to_dict() for a in areas]
 
     def get_collections(self, vacancy_id, user: Optional[Union[int, User]] = None):
-        url = f"{self.base_url}/negotiations"
-
-        try:
-            resp = self._request('GET', url, user=user, params={"vacancy_id": vacancy_id, "status": "active"})
-            collections = []
-            for collection in resp.json().get("collections", []):
-                if collection["id"] in ["response", "consider"]:
-                    for sub in collection.get("sub_collections", []):
-                        collections.append({
-                            "id": sub.get("id"),
-                            "name": sub.get("name"),
-                            "url": sub.get("url"),
-                            "total": sub.get("counters", {}).get("total", 0),
-                            "root_collection": sub.get("root_collection", False)
-                        })
-            return collections
-
-        except Exception as e:
-            current_app.logger.error(f"Ошибка при получении коллекций для вакансии {vacancy_id}: {e}")
+        _ = user
+        vacancy = self._get_test_vacancy(vacancy_id)
+        if not vacancy:
             return []
 
+        total = len(vacancy.responses)
+        if total == 0:
+            return []
+
+        vacancy_key = vacancy.external_id
+        return [
+            {
+                "id": f"collection-{vacancy_key}",
+                "name": "Тестовые отклики",
+                "url": f"mock://collections/{vacancy_key}",
+                "total": total,
+                "root_collection": True,
+            }
+        ]
+
     def get_responses_from_collection(self, collection_url, user: Optional[Union[int, User]] = None):
-        responses, page = [], 0
+        _ = user
+        prefix = "mock://collections/"
+        if not collection_url.startswith(prefix):
+            return []
 
-        while True:
-            try:
-                resp = self._request('GET', collection_url, user=user, params={"page": page, "per_page": 50})
-                data = resp.json()
-                for item in data.get("items", []):
-                    resume = item.get("resume", {})
-                    if resume:
-                        responses.append(self.view_resume(resume.get("id"), user=user))
+        vacancy_key = collection_url.replace(prefix, "", 1)
+        vacancy = self._get_test_vacancy(vacancy_key)
+        if not vacancy:
+            return []
 
-                if page >= data.get("pages", 0) - 1:
-                    break
-                page += 1
-
-            except Exception as e:
-                current_app.logger.error(f"Ошибка при получении откликов из коллекции: {e}")
-                break
-
-        return responses
+        return [link.resume.to_api_dict() for link in vacancy.responses if link.resume]
 
     def get_responses(self, vacancy_id, user: Optional[Union[int, User]] = None):
         responses = []
@@ -315,62 +176,86 @@ class HHService:
                 responses.extend(self.get_responses_from_collection(collection["url"], user=user))
 
         return responses
-        
 
     def view_resume(self, id, user: Optional[Union[int, User]] = None):
-        url = f"{self.base_url}/resumes/{id}"
-        resumes = {}
-
-        try:
-            resp = self._request('GET', url, user=user)
-            data = resp.json()
-
-            resumes = {
-                "resume_id": data.get("id"),
-                "resume_url": data.get("alternate_url"),
-                "name": f"{data.get('first_name', 'Имя')} {data.get('last_name', 'скрыто')}",
-                "age": data.get("age", "Не указан"),
-                "area": data.get("area", {}).get("name", "Не указано"),
-                "position": data.get("title", "None"),
-                "gender": data.get("gender", {}).get("name", "Не указан"),
-                "salary": data.get("salary", {}),
-                "total_experience": data.get("total_experience"),
-                "experience": data.get("experience", []),
-                "education": data.get("education", {}),
-                "employment_form": [employment.get("name") for employment in data.get("employment_form", [])],
-                "work_format": [ work.get("name") for work in data.get("work_format", [])],
-                "skills": data.get("skills", "Не указаны"),
-                "schedule": data.get("schedule", {}).get("name", "Не указано"),
-                "skill_set": [skill for skill in data.get("key_skills", [])],
-                "professional_roles": [role.get("name") for role in data.get("professional_roles", [])],                     
-            }
-
-            return resumes
-
-        except Exception as e:
-            current_app.logger.error(f"Ошибка при просмотре резюме: {e}")
-            return {}
+        _ = user
+        resume = TestResume.query.filter_by(external_id=str(id)).first()
+        return resume.to_api_dict() if resume else {}
 
     def search_resumes(self, params: dict, user: Optional[Union[int, User]] = None):
-        url = f"{self.base_url}/resumes"
-        all_resumes = []
+        _ = user
+        all_resumes = [r.to_api_dict() for r in TestResume.query.all()]
+        filtered = self._filter_test_resumes(all_resumes, params)
+        per_page = int(params.get("per_page", len(filtered) or 10))
+        page = int(params.get("page", 0))
+        start = max(page, 0) * max(per_page, 1)
+        end = start + max(per_page, 1)
+        return filtered[start:end]
 
-        api_params = self._prepare_search_params(params)
+    def _filter_test_resumes(self, resumes: list, params: dict):
+        text_terms = []
+        for block in params.get("text_blocks", []):
+            text = (block.get("text") or "").strip().lower()
+            if text:
+                text_terms.append(text)
+
+        areas = {str(x) for x in params.get("area", []) if str(x).strip()}
+        role_ids = {str(x) for x in params.get("professional_role", []) if str(x).strip()}
+        salary_to = params.get("salary_to")
+        salary_from = params.get("salary_from")
+
+        role_map = {
+            r.external_id: r.name.lower()
+            for r in TestProfessionalRole.query.all()
+        }
+        area_map = {
+            a.external_id: a.name.lower()
+            for a in TestArea.query.all()
+        }
+
+        filtered = []
+        for resume in resumes:
+            text_blob = " ".join([
+                str(resume.get("position", "")),
+                str(resume.get("skills", "")),
+                " ".join(resume.get("skill_set", [])),
+                " ".join(resume.get("professional_roles", [])),
+                str(resume.get("area", "")),
+            ]).lower()
+
+            if text_terms and not all(term in text_blob for term in text_terms):
+                continue
+
+            if areas:
+                area_name = str(resume.get("area", "")).lower()
+                if not any(area_map.get(aid, "") == area_name for aid in areas):
+                    continue
+
+            if role_ids:
+                resume_roles = {r.lower() for r in resume.get("professional_roles", [])}
+                expected_roles = {role_map.get(rid, "") for rid in role_ids}
+                if not (resume_roles & expected_roles):
+                    continue
+
+            salary_amount = (resume.get("salary") or {}).get("amount", 0)
+            salary_to_num = self._to_int(salary_to)
+            salary_from_num = self._to_int(salary_from)
+            if salary_to_num and salary_amount and salary_amount > salary_to_num:
+                continue
+            if salary_from_num and salary_amount and salary_amount < salary_from_num:
+                continue
+
+            filtered.append(resume)
+
+        return filtered
+
+    def _to_int(self, value):
+        if value in (None, ""):
+            return None
         try:
-            resp = self._request('GET', url, user=user, params=api_params)
-            data = resp.json()
-            items = data.get("items", [])
-            for item in items:
-                resume_id = item.get("id")
-                if resume_id:
-                    full_resume = self.view_resume(resume_id, user=user)
-                    if full_resume:
-                        all_resumes.append(full_resume)
-
-        except Exception as e:
-            current_app.logger.warning(f"Ошибка при поиске резюме: {e}")
-
-        return all_resumes
+            return int(str(value).replace(" ", ""))
+        except (TypeError, ValueError):
+            return None
 
     def _prepare_search_params(self, params):
         api_params = []
@@ -381,7 +266,7 @@ class HHService:
             field = block.get('text.field', '').strip()
             period = block.get('text.period', '').strip()
 
-            if text:  
+            if text:
                 api_params.append(('text', text))
                 api_params.append(('text.logic', logic))
                 api_params.append(('text.field', field))
@@ -401,5 +286,6 @@ class HHService:
             else:
                 api_params.append((key, str(value).strip()))
         return api_params
+
 
 hh_service = HHService()

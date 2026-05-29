@@ -17,9 +17,13 @@ def create_app():
     Migrate(app, db)
 
     with app.app_context():
+        from app.seed_test_data import seed_test_data_if_empty
         from app.services.hh_service import HHService
         from app.services.gemini_service import GeminiService
-        
+
+        db.create_all()
+        seed_test_data_if_empty()
+
         app.hh_service = HHService()
         app.gemini_service = GeminiService()
 
