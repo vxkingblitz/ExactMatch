@@ -197,3 +197,35 @@ class TestProfessionalRole(db.Model):
 
     def to_dict(self):
         return {"id": self.external_id, "name": self.name, "category": self.category}
+
+class TestCandidate(db.Model):
+    __tablename__ = "test_candidates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    first_name = db.Column(db.String(255), nullable=False)
+    last_name = db.Column(db.String(255), nullable=False)
+    age = db.Column(db.Integer, nullable=False)
+    position = db.Column(db.String(255), nullable=False)
+
+
+    lateness = db.Column(db.Integer, nullable=True)
+    deadline_misses = db.Column(db.Integer, nullable=True)
+    work_quality = db.Column(db.Integer, nullable=True)
+    task_speed = db.Column(db.Integer, nullable=True)
+    communication = db.Column(db.Integer, nullable=True)
+    adaptability = db.Column(db.Integer, nullable=True)
+
+    def __repr__(self):
+        return (
+            f"<TestCandidate id={self.id} {self.first_name} {self.last_name} "
+            f"position={self.position}>"
+        )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "first_name": self.first_name,
+            "last_name": self.last_name,
+            "age": self.age,
+            "position": self.position,
+        }
