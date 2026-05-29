@@ -6,8 +6,16 @@ from app.models import (
     TestVacancy,
     TestVacancyResponse,
 )
-from app.seed_helpers import make_test_resume
-from app.seed_search_pool import PROFESSIONAL_ROLES, build_search_pool_resumes
+from app.seed_helpers import (
+    apply_education_and_experience_defaults,
+    enrich_experience,
+    make_test_resume,
+)
+from app.seed_search_pool import (
+    PROFESSIONAL_ROLES,
+    _SEARCH_POOL_PRIOR_JOBS,
+    build_search_pool_resumes,
+)
 
 VACANCY_DESCRIPTIONS = {
     "vac-101": """Компания развивает платформу B2B-аналитики и ищет Python Backend Developer в продуктовую команду из 8 человек.
@@ -121,6 +129,324 @@ VACANCY_RESPONSE_IDS = {
     "vac-103": [f"res-103-{i:02d}" for i in range(1, 11)],
 }
 
+MULTI_EXPERIENCE = {
+    "res-101-01": [
+        {
+            "company": "TechNova",
+            "position": "Backend Developer",
+            "duration": "2 года 4 мес",
+            "description": "FastAPI, PostgreSQL, микросервисы",
+        },
+        {
+            "company": "CodeFactory",
+            "position": "Junior Python Developer",
+            "duration": "1 год 8 мес",
+            "description": "Django, REST API, SQLAlchemy",
+        },
+    ],
+    "res-101-02": [
+        {
+            "company": "FinCloud",
+            "position": "Senior Backend",
+            "duration": "4 года",
+            "description": "FastAPI, PostgreSQL, микросервисы, code review, высокие нагрузки",
+        },
+        {
+            "company": "DataBridge",
+            "position": "Middle Python Developer",
+            "duration": "2 года 6 мес",
+            "description": "Django REST, Celery, интеграции с внешними API",
+        },
+    ],
+    "res-101-03": [
+        {
+            "company": "StartHub",
+            "position": "Python Developer",
+            "duration": "1 год 8 мес",
+            "description": "Flask, Celery, Redis",
+        },
+        {
+            "company": "UniLab",
+            "position": "Стажёр-разработчик",
+            "duration": "1 год 4 мес",
+            "description": "Скрипты автоматизации, поддержка внутренних сервисов",
+        },
+    ],
+    "res-101-04": [
+        {
+            "company": "LogiTech",
+            "position": "Backend Engineer",
+            "duration": "3 года",
+            "description": "FastAPI, RabbitMQ, Docker",
+        },
+        {
+            "company": "WebAgency",
+            "position": "Junior Python Developer",
+            "duration": "1 год 6 мес",
+            "description": "Flask, PostgreSQL, интеграции с CRM",
+        },
+    ],
+    "res-101-06": [
+        {
+            "company": "BankSoft",
+            "position": "Tech Lead",
+            "duration": "5 лет",
+            "description": "Архитектура, код-ревью, FastAPI",
+        },
+        {
+            "company": "PaySystems",
+            "position": "Senior Python Developer",
+            "duration": "2 года",
+            "description": "Платёжные шлюзы, PostgreSQL, очереди",
+        },
+        {
+            "company": "ITConsult",
+            "position": "Python Developer",
+            "duration": "1 год 8 мес",
+            "description": "Django, интеграции, поддержка legacy",
+        },
+    ],
+    "res-101-07": [
+        {
+            "company": "RetailPro",
+            "position": "Fullstack",
+            "duration": "2 года",
+            "description": "Python backend + React",
+        },
+        {
+            "company": "StartupBox",
+            "position": "Junior Backend",
+            "duration": "1 год 6 мес",
+            "description": "Flask, Vue, PostgreSQL",
+        },
+    ],
+    "res-101-08": [
+        {
+            "company": "Enterprise IT",
+            "position": "Java Backend",
+            "duration": "5 лет",
+            "description": "Spring Boot, Kafka, микросервисы",
+        },
+        {
+            "company": "BigBank",
+            "position": "Java Developer",
+            "duration": "3 года",
+            "description": "Spring, Oracle, интеграции",
+        },
+        {
+            "company": "StartCode",
+            "position": "Junior Java Developer",
+            "duration": "2 года",
+            "description": "Java SE, Hibernate, без коммерческого Python",
+        },
+    ],
+    "res-101-09": [
+        {
+            "company": "DataStart",
+            "position": "Python Dev",
+            "duration": "2 года",
+            "description": "Скрипты, pandas, немного FastAPI",
+        },
+        {
+            "company": "InfoService",
+            "position": "Стажёр Python",
+            "duration": "8 мес",
+            "description": "Парсинг данных, учебные pet-проекты",
+        },
+    ],
+    "res-101-10": [
+        {
+            "company": "CloudOps",
+            "position": "DevOps",
+            "duration": "4 года",
+            "description": "K8s, Terraform, CI/CD, минимум разработки на Python",
+        },
+        {
+            "company": "HostPro",
+            "position": "Системный инженер",
+            "duration": "2 года",
+            "description": "Linux, мониторинг, bash-автоматизация",
+        },
+    ],
+    "res-102-02": [
+        {
+            "company": "MarketApp",
+            "position": "Product Analyst",
+            "duration": "2 года",
+            "description": "Когорты, retention, Amplitude",
+        },
+        {
+            "company": "RetailMetrics",
+            "position": "Junior Analyst",
+            "duration": "1 год 4 мес",
+            "description": "Excel, SQL basics, отчёты для маркетинга",
+        },
+    ],
+    "res-102-04": [
+        {
+            "company": "FinReport",
+            "position": "BI Developer",
+            "duration": "4 года",
+            "description": "ETL, Power BI, DAX",
+        },
+        {
+            "company": "ReportSoft",
+            "position": "Reporting Specialist",
+            "duration": "2 года",
+            "description": "SSRS, Excel, базовый SQL",
+        },
+    ],
+    "res-102-06": [
+        {
+            "company": "Ecom Giant",
+            "position": "Senior Analyst",
+            "duration": "5 лет",
+            "description": "ClickHouse, Python, A/B",
+        },
+        {
+            "company": "ShopData",
+            "position": "Data Analyst",
+            "duration": "2 года 6 мес",
+            "description": "SQL, Tableau, воронки продаж",
+        },
+        {
+            "company": "AdMetrics",
+            "position": "Marketing Analyst",
+            "duration": "1 год 8 мес",
+            "description": "GA, Excel, медиаотчёты",
+        },
+    ],
+    "res-102-08": [
+        {
+            "company": "Consult Group",
+            "position": "BA",
+            "duration": "3 года",
+            "description": "Требования, BPMN, слабый SQL",
+        },
+        {
+            "company": "BizSoft",
+            "position": "Системный аналитик",
+            "duration": "1 год 8 мес",
+            "description": "Use cases, Confluence, интервью с заказчиком",
+        },
+    ],
+    "res-102-09": [
+        {
+            "company": "DataPlatform",
+            "position": "Analytics Engineer",
+            "duration": "1 год 10 мес",
+            "description": "dbt, SQL, BigQuery",
+        },
+        {
+            "company": "LogiBI",
+            "position": "Junior BI Analyst",
+            "duration": "1 год 2 мес",
+            "description": "Power BI, SQL, ETL basics",
+        },
+    ],
+    "res-103-01": [
+        {
+            "company": "SoftCheck",
+            "position": "QA Engineer",
+            "duration": "1 год 10 мес",
+            "description": "Web, API, Postman, Pytest",
+        },
+        {
+            "company": "TestLab",
+            "position": "Стажёр QA",
+            "duration": "10 мес",
+            "description": "Ручное тестирование, чек-листы, Jira",
+        },
+    ],
+    "res-103-02": [
+        {
+            "company": "FinQA",
+            "position": "AQA",
+            "duration": "2 года",
+            "description": "Pytest, requests, CI",
+        },
+        {
+            "company": "WebCheck",
+            "position": "Manual QA",
+            "duration": "1 год 6 мес",
+            "description": "Регресс, API через Postman",
+        },
+    ],
+    "res-103-03": [
+        {
+            "company": "GameStudio",
+            "position": "Senior QA",
+            "duration": "4 года",
+            "description": "Тест-планы, нагрузка, менторинг",
+        },
+        {
+            "company": "MobileGames",
+            "position": "QA Engineer",
+            "duration": "2 года",
+            "description": "Мобильные игры, Charles, регресс",
+        },
+        {
+            "company": "SoftTest",
+            "position": "Junior QA",
+            "duration": "1 год",
+            "description": "Ручное тестирование, баг-репорты",
+        },
+    ],
+    "res-103-05": [
+        {
+            "company": "BankQA",
+            "position": "QA Lead",
+            "duration": "5 лет",
+            "description": "Процессы, аудит, автоматизация",
+        },
+        {
+            "company": "PayTest",
+            "position": "Senior QA",
+            "duration": "2 года 6 мес",
+            "description": "Финтех, API, pytest",
+        },
+        {
+            "company": "QualityLine",
+            "position": "QA Engineer",
+            "duration": "1 год 8 мес",
+            "description": "Web, SQL для проверки данных",
+        },
+    ],
+    "res-103-06": [
+        {
+            "company": "MedTech",
+            "position": "QA",
+            "duration": "2 года 4 мес",
+            "description": "Мед. ПО, регресс, документация",
+        },
+        {
+            "company": "HealthIT",
+            "position": "Junior QA",
+            "duration": "1 год 2 мес",
+            "description": "Ручное тестирование, GxP basics",
+        },
+    ],
+    "res-103-10": [
+        {
+            "company": "Local IT",
+            "position": "QA",
+            "duration": "2 года",
+            "description": "API, pytest, Scrum",
+        },
+        {
+            "company": "WebStudio",
+            "position": "Стажёр QA",
+            "duration": "10 мес",
+            "description": "Чек-листы, smoke-тесты",
+        },
+    ],
+}
+
+def _apply_multi_experience(item):
+    ext_id = item[0]
+    if ext_id not in MULTI_EXPERIENCE:
+        return item
+    return (*item[:8], MULTI_EXPERIENCE[ext_id], *item[9:])
 
 def _build_all_resumes():
     backend = [
@@ -252,11 +578,29 @@ def _build_all_resumes():
 
     rows = []
     for item in backend:
-        rows.append(make_test_resume(*item, professional_roles=["Программист, разработчик"], work_format=["Удаленно", "Гибрид"]))
+        rows.append(
+            make_test_resume(
+                *_apply_multi_experience(item),
+                professional_roles=["Программист, разработчик"],
+                work_format=["Удаленно", "Гибрид"],
+            )
+        )
     for item in analyst:
-        rows.append(make_test_resume(*item, professional_roles=["Аналитик"], work_format=["Гибрид", "Офис"]))
+        rows.append(
+            make_test_resume(
+                *_apply_multi_experience(item),
+                professional_roles=["Аналитик"],
+                work_format=["Гибрид", "Офис"],
+            )
+        )
     for item in qa:
-        rows.append(make_test_resume(*item, professional_roles=["Тестировщик"], work_format=["Офис"]))
+        rows.append(
+            make_test_resume(
+                *_apply_multi_experience(item),
+                professional_roles=["Тестировщик"],
+                work_format=["Офис"],
+            )
+        )
     return rows
 
 
@@ -352,6 +696,116 @@ def _ensure_professional_roles():
         db.session.add_all(to_add)
         db.session.commit()
 
+RESUME_FIT_PATCHES = {
+    "res-101-02": {
+        "skills": "Python, Django, FastAPI, Kubernetes, PostgreSQL, CI/CD — сильное совпадение с backend-вакансией",
+        "skill_set": ["Python", "Django", "FastAPI", "Kubernetes", "PostgreSQL", "CI/CD"],
+        "experience": MULTI_EXPERIENCE["res-101-02"]
+    },
+    "res-101-05": {
+        "position": "Junior Python Developer",
+        "skills": "Python, Django, Git, SQL — junior, нет FastAPI и Docker в проде",
+        "skill_set": ["Python", "Django", "Git", "SQL"],
+        "total_experience": {"months": 18},
+        "experience": [
+            {
+                "company": "WebLab",
+                "position": "Intern/Junior",
+                "duration": "1 год 6 мес",
+                "description": "Учебные задачи, простой REST, без FastAPI/PostgreSQL в бою",
+            }
+        ],
+    },
+    "res-101-08": {
+        "position": "Java Developer",
+        "skills": "Java, Spring, Kafka — стек Java, Python только в курсах, не подходит под Python Backend",
+        "skill_set": ["Java", "Spring", "Kafka"],
+        "experience": MULTI_EXPERIENCE["res-101-08"]
+    },
+    "res-101-10": {
+        "position": "DevOps Engineer",
+        "skills": "Kubernetes, Terraform, CI/CD — инфраструктура, почти без разработки на Python",
+        "skill_set": ["Kubernetes", "Terraform", "Docker", "CI/CD"],
+        "experience": MULTI_EXPERIENCE["res-101-10"],
+    },
+    "res-102-01": {
+        "skills": "SQL, Python, Power BI, Tableau, A/B — сильный профиль аналитика",
+        "skill_set": ["SQL", "Python", "Power BI", "Tableau", "A/B тесты"],
+    },
+    "res-102-10": {
+        "position": "Стажёр аналитик",
+        "skills": "Excel, основы SQL — стажёр, слабое совпадение с middle аналитиком",
+        "skill_set": ["Excel", "SQL"],
+        "total_experience": {"months": 8},
+    },
+    "res-103-01": {
+        "skills": "Manual testing, API, Postman, Pytest, Selenium — хороший QA-профиль",
+        "skill_set": ["Manual testing", "API", "Postman", "Pytest", "Selenium"],
+    },
+    "res-103-09": {
+        "position": "Support Engineer",
+        "skills": "Support, тикеты — не QA, слабое совпадение с вакансией тестировщика",
+        "skill_set": ["Support", "SQL", "REST"],
+        "experience": [
+            {
+                "company": "HelpDesk Pro",
+                "position": "Support L2",
+                "duration": "4 года",
+                "description": "Техподдержка, без тест-планов и автотестов",
+            }
+        ],
+    },
+    "res-10-03": {
+        "skills": "React, Next.js, TypeScript — сильный frontend",
+        "skill_set": ["React", "Next.js", "TypeScript", "Performance"],
+    },
+    "res-10-06": {
+        "position": "UI Developer",
+        "skills": "HTML, CSS, React basics — junior frontend, слабый уровень",
+        "skill_set": ["HTML", "CSS", "React", "JavaScript"],
+        "total_experience": {"months": 16},
+    },
+}
+
+def _sync_resume_education_and_experience():
+    for resume in TestResume.query.all():
+        apply_education_and_experience_defaults(resume)
+    db.session.commit()
+
+def _sync_resume_fit_profiles():
+    for external_id, patch in RESUME_FIT_PATCHES.items():
+        resume = TestResume.query.filter_by(external_id=external_id).first()
+        if not resume:
+            continue
+        for field, value in patch.items():
+            setattr(resume, field, value)
+    db.session.commit()
+
+def _sync_multi_experience():
+    """Обновляет опыт работы у кандидатов с несколькими местами (в т.ч. уже в БД)."""
+    for external_id, experience in MULTI_EXPERIENCE.items():
+        resume = TestResume.query.filter_by(external_id=external_id).first()
+        if not resume:
+            continue
+        resume.experience = enrich_experience(
+            experience,
+            resume.area or "Москва",
+            resume.position or "",
+        )
+
+    for external_id, prior_jobs in _SEARCH_POOL_PRIOR_JOBS.items():
+        resume = TestResume.query.filter_by(external_id=external_id).first()
+        if not resume or not resume.experience:
+            continue
+        current = resume.experience[0]
+        if len(resume.experience) > 1:
+            continue
+        resume.experience = enrich_experience(
+            [current, *prior_jobs],
+            resume.area or "Москва",
+            resume.position or "",
+        )
+    db.session.commit()
 
 def _upsert_missing_resumes():
     existing = {r.external_id for r in TestResume.query.all()}
@@ -381,6 +835,9 @@ def seed_test_data_if_empty():
 
     _sync_vacancy_descriptions()
     _upsert_missing_resumes()
+    _sync_resume_fit_profiles()
+    _sync_multi_experience()
+    _sync_resume_education_and_experience()
     _remove_legacy_responses()
     _ensure_response_links()
     db.session.commit()

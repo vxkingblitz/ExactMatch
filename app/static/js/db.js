@@ -111,10 +111,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <ul>
                     ${resume.experience.map(exp => `
                         <li>
-                            <strong>${exp.position || "Не указана должность"}</strong> в <em>${exp.company || "Компания не указана"}</em> 
-                            (${exp.start || "?"} – ${exp.end || "по н.в."})
+                            <strong>${exp.position || "Не указана должность"}</strong> в <em>${exp.company || "Компания не указана"}</em>
+                            (${formatExperiencePeriod(exp)})
                             <br>
-                            Отрасль: ${exp.industry?.name || "—"}, Локация: ${exp.area?.name || "—"}
+                            Отрасль: ${formatExperienceIndustry(exp)}, Локация: ${formatExperienceLocation(exp)}
                         </li>
                     `).join("")}
                 </ul>
@@ -127,9 +127,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           eduDetails = `
                 <ul>
                     ${resume.education.primary.map(edu => `
-                        <li>
-                            ${edu.organization || "Учебное заведение"} — ${edu.result || ""} (${edu.year || "год не указан"})
-                        </li>
+                        <li>${formatEducationLine(edu)}</li>
                     `).join("")}
                 </ul>
             `;

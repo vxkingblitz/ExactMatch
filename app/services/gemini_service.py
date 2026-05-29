@@ -163,11 +163,16 @@ class GeminiService:
         ]
         for exp in resume.get("experience") or []:
             if isinstance(exp, dict):
+                industry = exp.get("industry")
+                if isinstance(industry, dict):
+                    industry = industry.get("name", "")
                 parts.extend([
                     str(exp.get("company", "")),
                     str(exp.get("position", "")),
                     str(exp.get("description", "")),
                     str(exp.get("duration", "")),
+                    str(industry or ""),
+                    str(exp.get("location", "")),
                 ])
             else:
                 parts.append(str(exp))
@@ -189,10 +194,18 @@ class GeminiService:
                     period = f"{start} — {end}"
                 else:
                     period = "—"
+                industry = exp.get("industry")
+                if isinstance(industry, dict):
+                    industry = industry.get("name", "—")
+                location = exp.get("location") or (
+                    (exp.get("area") or {}).get("name") if isinstance(exp.get("area"), dict) else exp.get("area")
+                ) or "—"
                 exp_text.append(
                     f"Компания: {company}\n"
                     f"Должность: {position}\n"
                     f"Период: {period}\n"
+                    f"Отрасль: {industry or '—'}\n"
+                    f"Локация: {location}\n"
                     f"Описание: {description or '—'}\n"
                 )
             else:
@@ -209,8 +222,8 @@ class GeminiService:
                 result = edu.get("result") or ""
                 year = edu.get("year") or ""
                 edu_list.append(
-                    f"Учебное заведение: {name}, Факультет: {faculty}, "
-                    f"Диплом/специализация: {result}, Год окончания: {year}"
+                    f"Учебное заведение: {name or '—'}, Факультет: {faculty or '—'}, "
+                    f"Специализация: {result or '—'}, Год окончания: {year or '—'}"
                 )
             else:
                 edu_list.append(str(edu))
@@ -266,10 +279,14 @@ ID резюме: {resume.get('resume_id', '—')}
         exp_parts = []
         for exp in (resume.get("experience") or [])[:3]:
             if isinstance(exp, dict):
+                industry = exp.get("industry")
+                if isinstance(industry, dict):
+                    industry = industry.get("name", "")
+                location = exp.get("location") or "—"
                 exp_parts.append(
                     f"{exp.get('position', '—')} @ {exp.get('company', '—')} "
-                    f"({exp.get('duration') or '—'}): "
-                    f"{self._truncate_text((exp.get('description') or ''), 120)}"
+                    f"({exp.get('duration') or '—'}), {industry or '—'}, {location}: "
+                    f"{self._truncate_text((exp.get('description') or ''), 100)}"
                 )
             else:
                 exp_parts.append(str(exp)[:150])
@@ -418,7 +435,7 @@ ID резюме: {resume.get('resume_id', '—')}
                     score = 0
                 out.append({
                     "score": score,
-                    "comment": str(item.get("comment", "")),
+                    "comment": self._strip_score_from_comment(str(item.get("comment", ""))),
                 })
             else:
                 out.append({"score": 0, "comment": "Ошибка анализа: неверный формат элемента"})
@@ -444,43 +461,170 @@ ID резюме: {resume.get('resume_id', '—')}
                 break
         return keywords
 
-    def _heuristic_score(self, resume: dict, context_text: str, label: str = "вакансии") -> dict:
+    def _strip_score_from_comment(self, comment: str) -> str:
+        """Убирает числовую оценку из текста комментария — она хранится только в score."""
+        if not comment:
+            return comment
+        text = comment.strip()
+        patterns = [
+            r"(?:\s|^)Финальный\s+балл\s+[\d.,]+\s*(?:/\s*10)?[^.]*\.?",
+            r"(?:\s|^)Итог(?:овая\s+оценка)?\s+[\d.,]+\s*/\s*10\s*[—\-–:]?\s*",
+            r"(?:\s|^)Оценка\s+[\d.,]+\s*/\s*10\s*\.?\s*",
+            r"(?:\s|^)Балл\s+[\d.,]+\s*/\s*10[^.]*\.?",
+            r"\([\d.,]+\s*/\s*10\)",
+        ]
+        for pattern in patterns:
+            text = re.sub(pattern, "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s{2,}", " ", text).strip()
+        text = re.sub(r"\.\.+", ".", text)
+        text = re.sub(r"\s+([,.])", r"\1", text)
+        return text.strip()
+
+    def _heuristic_score(
+        self,
+        resume: dict,
+        context_text: str,
+        job_description: str = "",
+        specialization: str = "",
+        label: str = "вакансии",
+    ) -> dict:
+        
         blob = self._resume_text_blob(resume)
-        keywords = self._extract_keywords(context_text, limit=12)
+        search_text = "\n".join(filter(None, [context_text, job_description, specialization]))
+        keywords = self._extract_keywords(search_text, limit=16)
         if not keywords:
-            return {"score": 5, "comment": f"Базовая оценка (без Groq): недостаточно текста {label}."}
+            return {"score": 5, "comment": f"Базовая оценка: недостаточно текста {label}."}
 
         matched = [kw for kw in keywords if kw in blob]
         ratio = len(matched) / len(keywords)
-        score = max(1, min(10, round(ratio * 10)))
 
-        position = resume.get("position", "—")
-        skills = resume.get("skills", "—")
-        if matched:
-            comment = (
-                f"Локальная оценка по тестовым данным (без Groq). Кандидат на позиции «{position}» "
-                f"демонстрирует пересечение с требованиями {label} по ключевым словам: {', '.join(matched[:8])}. "
-                f"В резюме заявлены навыки: {skills}. "
-                f"Сильные стороны: релевантный стек и формулировки в опыте. "
-                f"Зоны риска: оценка выполнена без LLM, детальный разбор компетенций ограничен. "
-                f"Рекомендация: при score {score}/10 — "
-                f"{'пригласить на техническое интервью' if score >= 7 else 'рассмотреть после уточнения навыков' if score >= 5 else 'отложить или отклонить'}."
-            )
+        if ratio >= 0.82:
+            score = 9
+        elif ratio >= 0.68:
+            score = 8
+        elif ratio >= 0.52:
+            score = 7
+        elif ratio >= 0.38:
+            score = 6
+        elif ratio >= 0.24:
+            score = 5
+        elif ratio >= 0.12:
+            score = 4
         else:
-            comment = (
-                f"Локальная оценка по тестовым данным (без Groq). Кандидат «{position}» слабо совпадает "
-                f"с формулировками {label}: в резюме не найдены ключевые требования из описания. "
-                f"Заявленные навыки: {skills}. "
-                f"Вероятные пробелы: недостаточное совпадение домена, стека или уровня опыта. "
-                f"Рекомендация: score {score}/10 — уточнить мотивацию и переносимый опыт; "
-                f"без дополнительных сигналов кандидат выглядит низкоприоритетным."
-            )
+            score = 3
+
+        position = (resume.get("position") or "").lower()
+        skill_set = resume.get("skill_set") or []
+        skill_blob = " ".join(str(s) for s in skill_set).lower() if isinstance(skill_set, list) else ""
+        months = (resume.get("total_experience") or {}).get("months") or 0
+        try:
+            months = int(months)
+        except (TypeError, ValueError):
+            months = 0
+        
+        ctx_lower = search_text.lower()
+        needs_python = any(k in ctx_lower for k in ("python", "fastapi", "django", "backend"))
+        needs_sql = any(k in ctx_lower for k in ("sql", "postgresql", "аналитик", "analyst", "bi"))
+        needs_qa = any(k in ctx_lower for k in ("qa", "тест", "pytest", "postman"))
+
+        has_python = "python" in blob or "python" in skill_blob
+        has_java_only = "java" in blob and not has_python
+        is_devops = any(k in position for k in ("devops", "sre", "platform")) or "kubernetes" in blob
+        is_support = "support" in position or "helpdesk" in blob
+
+        if needs_python:
+            if has_java_only:
+                score = min(score, 4)
+            if is_devops and not has_python:
+                score = min(score, 5)
+            if months < 18 and any(k in ctx_lower for k in ("senior", "от 2", "2 года", "2+")):
+                score = min(score, 6)
+            if months < 12:
+                score = min(score, 5)
+        
+        if needs_sql and not any(k in blob for k in ("sql", "postgresql", "clickhouse", "bigquery")):
+            score = min(score, 4)
+
+        if needs_qa and is_support:
+            score = min(score, 3)
+
+        if ratio < 0.15:
+            score = min(score, 3)
+
+        score = max(1, min(10, score))
+        skills = resume.get("skills", "—")
+        gaps = [kw for kw in keywords if kw not in blob][:6]
+        if score >= 8:
+            verdict = "сильный кандидат, рекомендуется интервью"
+        elif score >= 6:
+            verdict = "умеренное соответствие, уточнить пробелы на скрининге"
+        elif score >= 4:
+            verdict = "слабое соответствие, в резерв или отказ"
+        else:
+            verdict = "не рекомендуется без смены профиля"
+        
+        comment = (
+            f"Кандидат «{resume.get('position', '—')}» ({resume.get('name', '—')}): "
+            f"совпадение ключевых требований {len(matched)}/{len(keywords)}. "
+            f"Совпали: {', '.join(matched[:6]) or 'почти ничего'}. "
+            f"{'Пробелы: ' + ', '.join(gaps) + '. ' if gaps else ''}"
+            f"Опыт {months} мес. Навыки: {skills}. "
+            f"{verdict.capitalize()}."
+        )
         return {"score": score, "comment": comment}
 
-    def _heuristic_evaluate_batch(self, batch, context_text):
-        return [self._heuristic_score(r, context_text) for r in batch]
+    def _heuristic_evaluate_batch(self, batch, context_text, job_description="", specialization=""):
+        return [
+            self._heuristic_score(r, context_text, job_description, specialization)
+            for r in batch
+        ]
 
-    def evaluate(self, resumes, prompt_builder, batch_size=2, delay_range=None, context_text=""):
+    def _merge_llm_and_heuristic(self, llm_results, batch, context_text, job_description, specialization):
+        merged = []
+        for llm, resume in zip(llm_results, batch):
+            heur = self._heuristic_score(resume, context_text, job_description, specialization)
+            llm_score = llm.get("score", 0)
+            heur_score = heur["score"]
+            final = max(0, min(10, round(0.2 * llm_score + 0.8 * heur_score)))
+            comment = (llm.get("comment") or "").strip() or heur["comment"]
+            merged.append({
+                "score": final,
+                "comment": self._strip_score_from_comment(comment),
+            })
+        return merged
+    
+    def _ensure_score_spread(self, results, resumes, context_text, job_description, specialization):
+        if len(results) < 3:
+            return results
+        scores = [r["score"] for r in results]
+        if max(scores) - min(scores) >= 3:
+            return results
+        
+        ranked_indices = sorted(
+            range(len(resumes)),
+            key=lambda i: self._heuristic_score(
+                resumes[i], context_text, job_description, specialization
+            )["score"],
+            reverse=True,
+        )
+        n = len(ranked_indices)
+        spread_targets = [max(2, min(10, round(9 - (i * 7 / max(n - 1, 1))))) for i in range(n)]
+
+        for rank, idx in enumerate(ranked_indices):
+            results[idx]["score"] = spread_targets[rank]
+        return results
+
+
+    def evaluate(
+        self,
+        resumes,
+        prompt_builder,
+        batch_size=2,
+        delay_range=None,
+        context_text="",
+        job_description="",
+        specialization="",
+    ):
         results = []
         if not resumes:
             return results
@@ -505,29 +649,55 @@ ID резюме: {resume.get('resume_id', '—')}
                 response_text = self.make_gemini_request(prompt) if use_api else None
                 if response_text:
                     batch_results = self.safe_json_parse(response_text, len(batch))
+                    batch_results = self._merge_llm_and_heuristic(
+                        batch_results, batch, context_text, job_description, specialization
+                    )
                 else:
-                    batch_results = self._heuristic_evaluate_batch(batch, context_text)
+                    batch_results = self._heuristic_evaluate_batch(
+                        batch, context_text, job_description, specialization
+                    )
                 results.extend(batch_results)
             except Exception as e:
                 current_app.logger.error(f"Ошибка в evaluate: {e}")
-                results.extend(self._heuristic_evaluate_batch(batch, context_text))
+                results.extend(
+                    self._heuristic_evaluate_batch(
+                        batch, context_text, job_description, specialization
+                    )
+                )
 
             if use_api and i + batch_size < len(resumes):
                 time.sleep(random.uniform(*delay_range))
 
-        return results
+        return self._ensure_score_spread(
+            results, resumes, context_text, job_description, specialization
+        )
+
+    _SCORING_RUBRIC = """
+Строгая шкала (не завышай):
+10 — идеальное попадание в стек, опыт и уровень;
+8-9 — сильное совпадение, 1–2 незначительных пробела;
+6-7 — частичное совпадение, есть переносимый опыт;
+4-5 — слабое совпадение, смежная роль или нехватка ключевых навыков;
+2-3 — почти не подходит;
+0-1 — не подходит.
+Запрещено ставить всем 7-8. Оценивай каждого независимо и строго по пробелам в стеке/опыте."""
 
     _COMMENT_INSTRUCTIONS_API = (
-        'Поле "comment": 4–6 предложений на русском (профиль, сильные стороны, риски, '
-        "вывод по score, рекомендация HR). Без markdown."
+        'Поле "comment": 4–6 предложений (профиль, плюсы, минусы, вывод, рекомендация HR). '
+        'Не указывай числовую оценку: не пиши «балл», «итог N/10», «оценка N» — только в поле score. '
+        'Без markdown.'
     )
 
     def build_resume_prompt(self, batch_text, job_description, specialization, salary_to, for_api=False):
         _ = salary_to
         if for_api:
             job_description = self._truncate_text(job_description or "", 900)
+        compare_hint = ""
+        if batch_text.count("---") >= 1:
+            compare_hint = " Сравни кандидатов между собой: лучшему — выше балл, слабому — ниже."
         return f"""Оцени кандидатов по вакансии. Специализация: {specialization or '—'}.
 Требования: {job_description}
+{self._SCORING_RUBRIC}{compare_hint}
 Резюме:
 {batch_text}
 {self._COMMENT_INSTRUCTIONS_API}
@@ -558,6 +728,8 @@ JSON: {{"results": [{{"score": 0-10, "comment": "текст"}}, ...]}} — по�
             ),
             batch_size=batch_size,
             context_text=context,
+            job_description=job_description or "",
+            specialization=specialization or "",
         )
 
     def evaluate_responses(self, resumes, vacancy, job_description, vacancy_name, batch_size=2):
@@ -570,6 +742,8 @@ JSON: {{"results": [{{"score": 0-10, "comment": "текст"}}, ...]}} — по�
             ),
             batch_size=batch_size,
             context_text=context,
+            job_description=job_description or "",
+            specialization=vacancy_name or "",
         )
 
     def parse_json_object(self, text: str) -> dict:

@@ -1,4 +1,4 @@
-from app.seed_helpers import make_test_resume
+from app.seed_helpers import infer_industry, make_test_resume
 
 # external_id, name, category (как в справочнике HH)
 PROFESSIONAL_ROLES = [
@@ -19,6 +19,65 @@ PROFESSIONAL_ROLES = [
 
 # (role_id, role_name, work_format, список кандидатов)
 # кандидат: (suffix, name, age, area, position, gender, salary, months, company, exp_pos, duration, desc, skills, skill_set)
+_SEARCH_POOL_PRIOR_JOBS = {
+    "res-10-03": [
+        {
+            "company": "WebAgency",
+            "position": "Frontend Developer",
+            "duration": "2 года",
+            "description": "React, SPA, REST API",
+        },
+    ],
+    "res-10-05": [
+        {
+            "company": "CodeLine",
+            "position": "Junior Fullstack",
+            "duration": "2 года",
+            "description": "React, Express, MongoDB",
+        },
+    ],
+    "res-73-06": [
+        {
+            "company": "BrandStudio",
+            "position": "Senior UI Designer",
+            "duration": "3 года",
+            "description": "Figma, дизайн-системы, менторинг",
+        },
+    ],
+    "res-165-02": [
+        {
+            "company": "HostNet",
+            "position": "Системный инженер",
+            "duration": "2 года 6 мес",
+            "description": "Linux, мониторинг, bash",
+        },
+    ],
+    "res-165-05": [
+        {
+            "company": "DataCenter",
+            "position": "DevOps Engineer",
+            "duration": "4 года",
+            "description": "AWS, Terraform, CI/CD",
+        },
+    ],
+    "res-3-02": [
+        {
+            "company": "MobileProduct",
+            "position": "Product Manager",
+            "duration": "3 года",
+            "description": "B2C mobile, метрики, backlog",
+        },
+    ],
+    "res-7-64": [
+        {
+            "company": "AuditPro",
+            "position": "Главный бухгалтер",
+            "duration": "6 лет",
+            "description": "Учёт, налоги, 1С, отчётность",
+        },
+    ],
+}
+
 _SEARCH_POOL_DATA = [
     (
         "10",
@@ -360,7 +419,10 @@ def build_search_pool_resumes():
                     "position": exp_pos,
                     "duration": duration,
                     "description": desc,
-                }
+                    "industry": infer_industry(exp_pos, desc, company),
+                    "location": area,
+                },
+                *(_SEARCH_POOL_PRIOR_JOBS.get(external_id, [])),
             ]
             rows.append(
                 make_test_resume(
