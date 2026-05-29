@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (overall < 4) {
             return { text: "Отклонено", type: "rejected" };
         }
-        if (overall > 7 && tasks > 8 && comm > 7.5) {
+        if (overall > 7 && tasks > 7 && comm > 7.5) {
             return { text: "Кандидат", type: "candidate" };
         }
         return { text: "Возможный кандидат", type: "possible" };
