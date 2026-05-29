@@ -7,4 +7,4 @@ site
 .snippets*/
 .idea/
 .env
-instance/ExactMatch.db
+instance/
