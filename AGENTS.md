@@ -55,9 +55,6 @@ docker compose stop
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` — подключение к БД.
   `POSTGRES_HOST` по умолчанию `db`, `POSTGRES_PORT` — 5432.
   `DATABASE_URL` может явно переопределить подключение, но только на PostgreSQL.
-- `GROQ_API_KEY`, `GROQ_MODEL` — доступ к LLM и модель. Настройки бюджета и темпа:
-  `GROQ_REQUEST_TOKEN_BUDGET`, `GROQ_MAX_OUTPUT_TOKENS`, `GROQ_EVAL_BATCH_SIZE`,
-  `GROQ_REQUEST_DELAY_SEC`; значения по умолчанию смотри в `config.py`.
 - `HH_CLIENT_ID`, `HH_CLIENT_SECRET`, `HH_REDIRECT_URI`, `HH_EMPLOYER_ID` —
   настройки оставшейся интеграции с HeadHunter.
 
