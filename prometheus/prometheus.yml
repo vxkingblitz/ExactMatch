@@ -3,10 +3,10 @@ global:
 scrape_configs:
   - job_name: app
     static_configs:
-      - targets: ['app:8000']
+      - targets: ['srv-app:8000']
   - job_name: cadvisor
     static_configs:
-      - targets: ['cadvisor:8080']
+      - targets: ['srv-cadvisor:8080']
   - job_name: postgres
     static_configs:
-      - targets: ['postgres-exporter:9187']
+      - targets: ['srv-postgres-exporter:9187']

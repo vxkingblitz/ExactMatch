@@ -1,13 +1,17 @@
+name: exactmatch
+
 services:
 
-  nginx:
+  srv-nginx:
+    container_name: con-nginx
     build: ./nginx
     restart: unless-stopped
+    networks: [net-exactmatch]
     ports: ["127.0.0.1:80:80", "127.0.0.1:443:443"]
     volumes:
-      - nginx-certs:/etc/nginx/certs
+      - vol-nginx-certs:/etc/nginx/certs
     depends_on:
-      app:
+      srv-app:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1/health"]
@@ -16,19 +20,21 @@ services:
       retries: 3
       start_period: 15s
   
-  app:
+  srv-app:
+    container_name: con-app
     build: .
     restart: unless-stopped
+    networks: [net-exactmatch]
     environment:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
-      POSTGRES_HOST: db
+      POSTGRES_HOST: srv-db
       POSTGRES_USER: ${POSTGRES_USER:-exactmatch}
       POSTGRES_DB: ${POSTGRES_DB:-exactmatch}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY}
     expose: ["8000"]
     depends_on:
-      db:
+      srv-db:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
@@ -37,44 +43,52 @@ services:
       retries: 3
       start_period: 90s
   
-  db:
+  srv-db:
+    container_name: con-db
     image: postgres:16.10-bookworm
     restart: unless-stopped
+    networks: [net-exactmatch]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-exactmatch}
       POSTGRES_DB: ${POSTGRES_DB:-exactmatch}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    volumes: ["vol-pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 20
   
-  prometheus:
+  srv-prometheus:
+    container_name: con-prometheus
     image: prom/prometheus:v3.5.0
     restart: unless-stopped
+    networks: [net-exactmatch]
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
+      - vol-prometheus-data:/prometheus
     ports: ["127.0.0.1:9090:9090"]
   
-  grafana:
+  srv-grafana:
+    container_name: con-grafana
     image: grafana/grafana:12.1.1
     restart: unless-stopped
+    networks: [net-exactmatch]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
-      - grafana-data:/var/lib/grafana
+      - vol-grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["127.0.0.1:3000:3000"]
-    depends_on: [prometheus]
+    depends_on: [srv-prometheus]
   
-  cadvisor:
+  srv-cadvisor:
+    container_name: con-cadvisor
     image: ghcr.io/google/cadvisor:0.55.1
     restart: unless-stopped
+    networks: [net-exactmatch]
     privileged: true
     pid: host
     entrypoint: ["/bin/sh", "/usr/local/bin/cadvisor-entrypoint.sh"]
@@ -89,19 +103,29 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk:/dev/disk:ro
   
-  postgres-exporter:
+  srv-postgres-exporter:
+    container_name: con-postgres-exporter
     image: prometheuscommunity/postgres-exporter:v0.17.1
     restart: unless-stopped
+    networks: [net-exactmatch]
     environment:
-      DATA_SOURCE_URI: db:5432/${POSTGRES_DB:-exactmatch}?sslmode=disable
+      DATA_SOURCE_URI: srv-db:5432/${POSTGRES_DB:-exactmatch}?sslmode=disable
       DATA_SOURCE_USER: ${POSTGRES_USER:-exactmatch}
       DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     depends_on:
-      db:
+      srv-db:
         condition: service_healthy
 
 volumes:
-  nginx-certs:
-  pgdata:
-  prometheus-data:
-  grafana-data:
+  vol-nginx-certs:
+    name: vol-nginx-certs
+  vol-pgdata:
+    name: vol-pgdata
+  vol-prometheus-data:
+    name: vol-prometheus-data
+  vol-grafana-data:
+    name: vol-grafana-data
+
+networks:
+  net-exactmatch:
+    name: net-exactmatch
