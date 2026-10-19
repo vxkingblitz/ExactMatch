@@ -1,5 +1,5 @@
 services:
-  
+
   nginx:
     build: ./nginx
     restart: unless-stopped
