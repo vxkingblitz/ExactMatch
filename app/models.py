@@ -16,7 +16,7 @@ class User(db.Model):
     first_name = db.Column(db.String(255))
     last_name = db.Column(db.String(255))
     email = db.Column(db.String(255), unique=True, nullable=False)
-    password = db.Column(db.String(140), nullable=False)
+    password = db.Column(db.String(255), nullable=False)
 
     search_queries = db.relationship("SearchQuery", backref="user", cascade="all, delete-orphan")
 

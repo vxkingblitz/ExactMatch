@@ -7,5 +7,8 @@ site
 .snippets*/
 .idea/
 .env
-instance/
-instance/ExactMatch.db
+docs/local
+
+# TLS private material (generated certificates live in a Docker volume)
+*.key
+*.pem

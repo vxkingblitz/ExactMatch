@@ -1,0 +1,12 @@
+*
+!app/
+!app/**
+!config.py
+!run.py
+!requirements.txt
+!docker/
+!docker/entrypoint.sh
+**/__pycache__
+**/*.pyc
+**/.env
+**/*.db

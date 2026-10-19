@@ -1,15 +1,27 @@
 import os
 from dotenv import load_dotenv
+from sqlalchemy.engine import URL, make_url
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(basedir, '.env'))
 
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-key'
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
     
 
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
-        'sqlite:///ExactMatch.db'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or URL.create(
+        'postgresql+psycopg2',
+        username=os.environ.get('POSTGRES_USER', 'exactmatch'),
+        password=os.environ.get('POSTGRES_PASSWORD'),
+        host=os.environ.get('POSTGRES_HOST', 'db'),
+        port=int(os.environ.get('POSTGRES_PORT', '5432')),
+        database=os.environ.get('POSTGRES_DB', 'exactmatch'),
+    )
+    if make_url(SQLALCHEMY_DATABASE_URI).get_backend_name() != 'postgresql':
+        raise RuntimeError('ExactMatch requires PostgreSQL')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '')
