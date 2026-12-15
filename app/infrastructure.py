@@ -73,7 +73,7 @@ def configure_infrastructure(app):
         except SQLAlchemyError:
             db.session.rollback()
             return jsonify(status='unavailable'), 503
-        return jsonify(status='ok')
+        return jsonify(status='broken'), 503
 
     @app.get('/version')
     def app_version():
