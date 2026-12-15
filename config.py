@@ -6,6 +6,7 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(basedir, '.env'))
 
 class Config:
+    APP_VERSION = os.environ.get('APP_VERSION') or 'dev'
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-key'
     SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_HTTPONLY = True

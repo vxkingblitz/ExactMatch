@@ -1,0 +1,63 @@
+name: ExactMatch rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Previous GHCR image tag
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  packages: read
+
+jobs:
+  rollback:
+    name: Run manual rollback
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Resolve current release and rollback target
+        id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLBACK_TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p lr2-results
+          printf 'run=%s\nrequested_tag=%s\n' "$GITHUB_RUN_ID" "$ROLLBACK_TAG" > lr2-results/run.txt
+          if [[ ! $ROLLBACK_TAG =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo 'Enter a valid GHCR image tag.' >&2
+            exit 1
+          fi
+          version=$(gh run list --workflow ci.yml --branch main --event push --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')
+          if [[ ! $version =~ ^[a-f0-9]{40}$ ]]; then
+            echo 'No successful main CI/CD run is available as the rollback starting point.' >&2
+            exit 1
+          fi
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf 'source=%s:%s\nsource_version=%s\ntarget=%s:%s\n' \
+            "$repository" "$version" "$version" "$repository" "$ROLLBACK_TAG" | tee -a lr2-results/run.txt >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Start current release and roll back
+        env:
+          SOURCE_IMAGE: ${{ steps.releases.outputs.source }}
+          SOURCE_VERSION: ${{ steps.releases.outputs.source_version }}
+          TARGET_IMAGE: ${{ steps.releases.outputs.target }}
+        run: bash .github/scripts/deployment-experiment.sh "$SOURCE_IMAGE" "$SOURCE_VERSION" "$TARGET_IMAGE"
+      - name: Upload rollback evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rollback-${{ github.run_attempt }}
+          path: lr2-results/
+          if-no-files-found: error

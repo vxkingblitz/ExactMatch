@@ -6,7 +6,7 @@ services:
     container_name: con-nginx
     build: ./nginx
     restart: unless-stopped
-    networks: [net-exactmatch]
+    networks: [net-proxy]
     ports: ["127.0.0.1:80:80", "127.0.0.1:443:443"]
     volumes:
       - vol-nginx-certs:/etc/nginx/certs
@@ -21,10 +21,15 @@ services:
       start_period: 15s
   
   srv-app:
-    container_name: con-app
-    build: .
+    image: ${APP_IMAGE:-}
+    build:
+      context: .
+      target: prod
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    scale: 3
     restart: unless-stopped
-    networks: [net-exactmatch]
+    networks: [net-proxy, net-db]
     environment:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
       POSTGRES_HOST: srv-db
@@ -47,7 +52,7 @@ services:
     container_name: con-db
     image: postgres:16.10-bookworm
     restart: unless-stopped
-    networks: [net-exactmatch]
+    networks: [net-db]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-exactmatch}
       POSTGRES_DB: ${POSTGRES_DB:-exactmatch}
@@ -63,7 +68,7 @@ services:
     container_name: con-prometheus
     image: prom/prometheus:v3.5.0
     restart: unless-stopped
-    networks: [net-exactmatch]
+    networks: [net-proxy, net-exactmatch]
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - vol-prometheus-data:/prometheus
@@ -107,7 +112,7 @@ services:
     container_name: con-postgres-exporter
     image: prometheuscommunity/postgres-exporter:v0.17.1
     restart: unless-stopped
-    networks: [net-exactmatch]
+    networks: [net-db, net-exactmatch]
     environment:
       DATA_SOURCE_URI: srv-db:5432/${POSTGRES_DB:-exactmatch}?sslmode=disable
       DATA_SOURCE_USER: ${POSTGRES_USER:-exactmatch}
@@ -127,5 +132,8 @@ volumes:
     name: vol-grafana-data
 
 networks:
+  net-proxy:
+  net-db:
+    internal: true
   net-exactmatch:
     name: net-exactmatch
