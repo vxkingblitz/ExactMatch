@@ -1,0 +1,86 @@
+name: ExactMatch CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build --target test .
+
+  build:
+    name: Test and publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test
+        run: docker build --target test .
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish commit image
+        id: publish
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          metadata="$RUNNER_TEMP/exactmatch-image.json"
+          docker buildx build --push --target prod --tag "$repository:$GITHUB_SHA" \
+            --build-arg "APP_VERSION=$GITHUB_SHA" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file "$metadata" .
+          digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[a-f0-9]{64}$"))' "$metadata")
+          printf 'image=%s@%s\n' "$repository" "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Published `%s:%s` as `%s@%s`.\n' "$repository" "$GITHUB_SHA" "$repository" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Run rolling deployment
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      BASELINE_IMAGE: ghcr.io/vxkingblitz/exactmatch@sha256:0bc3b0aa1a3fa8ddd449a61c734a6c1ff2c789e5a25c0460e10a0b5f3b4ef360
+      BASELINE_VERSION: d1196b1ac41620b10e5ffdc6dca3c74b2a2f962d
+      TARGET_IMAGE: ${{ needs.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p lr2-results
+          printf 'run=%s\nsource=%s\ntarget=%s\n' "$GITHUB_RUN_ID" "$BASELINE_IMAGE" "$TARGET_IMAGE" > lr2-results/run.txt
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Start baseline and deploy commit
+        run: bash .github/scripts/deployment-experiment.sh "$BASELINE_IMAGE" "$BASELINE_VERSION" "$TARGET_IMAGE" "$GITHUB_SHA"
+      - name: Upload deployment evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: deployment-${{ github.run_attempt }}
+          path: lr2-results/
+          if-no-files-found: error
