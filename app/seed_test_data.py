@@ -656,8 +656,6 @@ def _ensure_response_links():
                         resume_id=resume.id,
                     )
                 )
-    db.session.commit()
-
 
 def _remove_legacy_responses():
     """Удаляет старые связи и резюме, не входящие в актуальный набор по 10 шт. на вакансию."""
@@ -677,8 +675,6 @@ def _remove_legacy_responses():
         if resume:
             TestVacancyResponse.query.filter_by(resume_id=resume.id).delete()
             db.session.delete(resume)
-    db.session.commit()
-
 
 def _ensure_professional_roles():
     existing = {r.external_id for r in TestProfessionalRole.query.all()}
@@ -694,7 +690,6 @@ def _ensure_professional_roles():
             )
     if to_add:
         db.session.add_all(to_add)
-        db.session.commit()
 
 RESUME_FIT_PATCHES = {
     "res-101-02": {
@@ -770,7 +765,6 @@ RESUME_FIT_PATCHES = {
 def _sync_resume_education_and_experience():
     for resume in TestResume.query.all():
         apply_education_and_experience_defaults(resume)
-    db.session.commit()
 
 def _sync_resume_fit_profiles():
     for external_id, patch in RESUME_FIT_PATCHES.items():
@@ -779,7 +773,6 @@ def _sync_resume_fit_profiles():
             continue
         for field, value in patch.items():
             setattr(resume, field, value)
-    db.session.commit()
 
 def _sync_multi_experience():
     """Обновляет опыт работы у кандидатов с несколькими местами (в т.ч. уже в БД)."""
@@ -805,15 +798,12 @@ def _sync_multi_experience():
             resume.area or "Москва",
             resume.position or "",
         )
-    db.session.commit()
 
 def _upsert_missing_resumes():
     existing = {r.external_id for r in TestResume.query.all()}
     candidates = _build_all_resumes() + build_search_pool_resumes()
     to_add = [r for r in candidates if r.external_id not in existing]
-    if to_add:
-        db.session.add_all(to_add)
-        db.session.commit()
+    db.session.add_all(to_add)
 
 
 def seed_test_data_if_empty():
@@ -831,7 +821,6 @@ def seed_test_data_if_empty():
 
     if TestVacancy.query.filter_by(external_id="vac-101").first() is None:
         db.session.add_all(_build_vacancies())
-        db.session.commit()
 
     _sync_vacancy_descriptions()
     _upsert_missing_resumes()
